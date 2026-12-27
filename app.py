@@ -16,6 +16,7 @@ Supports:
 from __future__ import annotations
 
 import asyncio
+import base64
 import ctypes
 from ctypes import wintypes
 import http.server
@@ -29,6 +30,7 @@ import threading
 import time
 import urllib.parse
 import webbrowser
+import zipfile
 
 import webview
 
@@ -69,6 +71,7 @@ WEBVIEW_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 AUDIO_EXTS = {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".opus"}
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+VIDEO_EXTS = {".mp4", ".webm", ".mov"}
 
 mimetypes.add_type("audio/flac", ".flac")
 mimetypes.add_type("audio/ogg", ".ogg")
@@ -76,6 +79,9 @@ mimetypes.add_type("audio/mp4", ".m4a")
 mimetypes.add_type("audio/aac", ".aac")
 mimetypes.add_type("audio/opus", ".opus")
 mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("video/mp4", ".mp4")
+mimetypes.add_type("video/webm", ".webm")
+mimetypes.add_type("font/woff2", ".woff2")
 
 # --- WinRT SMTC (optional graceful import) ---
 SMTC_AVAILABLE = False
@@ -141,18 +147,17 @@ dwmapi = ctypes.windll.dwmapi if sys.platform == "win32" else None
 def _default_state() -> dict:
     return {
         "settings": {
-            "theme": "aura",              # aura | rainy-window | cozy-library | fuji-dusk | zen
-            "scene": "aurora",            # aurora | matcha | peach | nordic | velvet | zen-paper | zen-graphite | zen-oled | custom
+            "theme": "nothing",           # nothing | apple | pack:<id> | custom
+            "scene": "midnight",          # apple palettes: midnight | aurora | amber | polar | velvet
+            "wallpaperPackFolder": "",
             "customWallpaper": "",
-            "customOverlay": "rain-glass", # none | rain-glass | mist | petals | motes | snow
+            "customOverlay": "none",      # untouched by default
             "accent": "#ffffff",
-            "fontStyle": "auto",          # auto | dot | seg | bahnschrift | geometric | serif | light | rounded | mono | sans
-            "digitScale": 1.0,            # 0.72..1.25
-            "glassBlur": 20,              # 0..32 px
-            "glassOpacity": 0.14,         # 0.04..0.44
+            "fontStyle": "auto",          # auto | dot | pixel | fearica | editorial | enegma | nugget | oline | seg | bahnschrift | mono | light
+            "digitScale": 1.0,
             "motion": "full",             # full | reduced | still
-            "cursorFx": True,             # ambient bloom + magnetic + tilt + spotlight + ripple
-            "hoverReveal": True,          # fade chrome smoothly on idle for pure zen focus
+            "cursorFx": True,
+            "hoverReveal": True,
             "clock24h": False,
             "showSeconds": True,
             "focusMin": 25,
@@ -163,12 +168,12 @@ def _default_state() -> dict:
             "autoAudio": False,           # STRICTLY opt-in (off by default!)
             "overtime": True,
             "flowMode": False,
-            "chime": "bowl",              # bowl | bell | tap | silent
+            "chime": "bowl",
             "chimeVolume": 0.65,
-            "miniOpacity": 0.94,          # 0.45..1.0
-            "miniCorner": "bottom-right", # top-left | top-right | bottom-left | bottom-right
+            "miniOpacity": 0.94,
+            "miniCorner": "bottom-right",
             "globalHotkeys": True,
-            "musicTab": "ambient",        # ambient | system | local
+            "musicTab": "ambient",
             "localFolder": "",
             "localVolume": 0.85,
             "ambient": {
@@ -222,6 +227,20 @@ class LocalMediaHandler(http.server.BaseHTTPRequestHandler):
             wp = self.server.wallpaper  # type: ignore[attr-defined]
             if wp is not None and wp.is_file():
                 return wp
+            return None
+        if parsed.path.startswith("/pack/"):
+            pack_dir: Path | None = self.server.pack_dir  # type: ignore[attr-defined]
+            if pack_dir is None or not pack_dir.is_dir():
+                return None
+            rel = urllib.parse.unquote(parsed.path[len("/pack/"):])
+            try:
+                base_resolved = pack_dir.resolve()
+                target = (base_resolved / rel).resolve()
+                target.relative_to(base_resolved)
+                if target.is_file():
+                    return target
+            except Exception:
+                return None
             return None
         return None
 
@@ -288,6 +307,7 @@ class ThreadedMediaServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
         super().__init__(server_address, handler_class)
         self.tracks: list[Path] = []
         self.wallpaper: Path | None = None
+        self.pack_dir: Path | None = None
 
 
 class SMTCBridge:
@@ -324,6 +344,35 @@ class SMTCBridge:
             playing = pb.playback_status == PlaybackStatus.PLAYING
         app_id = session.source_app_user_model_id or ""
         short_app = app_id.split("!")[0].split(".")[-1].replace("exe", "").strip(" _-").title()
+        position = 0.0
+        duration = 0.0
+        try:
+            tl = session.get_timeline_properties()
+            if tl is not None:
+                duration = max(0.0, tl.end_time.total_seconds() - tl.start_time.total_seconds())
+                position = max(0.0, tl.position.total_seconds() - tl.start_time.total_seconds())
+        except Exception:
+            pass
+        thumb_url = ""
+        try:
+            if info and info.thumbnail is not None:
+                stream = await info.thumbnail.open_read_async()
+                size = int(stream.size)
+                if 0 < size <= 2_500_000:
+                    from winrt.windows.storage.streams import DataReader  # type: ignore
+                    reader = DataReader(stream)
+                    await reader.load_async(size)
+                    buf = bytearray(size)
+                    reader.read_bytes(buf)
+                    ctype = stream.content_type or "image/jpeg"
+                    thumb_url = f"data:{ctype};base64,{base64.b64encode(bytes(buf)).decode('ascii')}"
+                    try:
+                        reader.close()
+                        stream.close()
+                    except Exception:
+                        pass
+        except Exception:
+            thumb_url = ""
         return {
             "available": True,
             "hasSession": True,
@@ -332,6 +381,9 @@ class SMTCBridge:
             "artist": (info.artist or "").strip() if info else "",
             "album": (info.album_title or "").strip() if info else "",
             "app": short_app or "Media",
+            "position": round(position, 1),
+            "duration": round(duration, 1),
+            "thumbnail": thumb_url,
         }
 
     async def _control_coro(self, action: str) -> bool:
@@ -398,6 +450,9 @@ class FocusPaneAPI:
         saved_wp = state.get("settings", {}).get("customWallpaper", "")
         if saved_wp and Path(saved_wp).is_file():
             self._media_server.wallpaper = Path(saved_wp)
+
+        self._pack_items: list[dict] = []
+        self._discover_pack_dir()
 
     def attach_window(self, window: webview.Window):
         self._window = window
@@ -498,6 +553,121 @@ class FocusPaneAPI:
         return 0, 0, 1920, 1080
 
     # --- State & History ---
+    def _pretty_pack_title(self, raw: str) -> str:
+        name = raw
+        name = re.sub(r"^[A-Za-z0-9]{10}-", "", name)
+        name = re.sub(r"(-live-wallpaper|-interactive-live-wallpaper)$", "", name, flags=re.I)
+        name = name.replace("-", " ").replace("_", " ").strip()
+        if name.isdigit() or re.match(r"^\d[\d ]+$", name):
+            return raw
+        return name.title()
+
+    def _discover_pack_dir(self):
+        candidates = []
+        custom_p = self._state.get("settings", {}).get("wallpaperPackFolder", "")
+        if custom_p:
+            candidates.append(Path(custom_p))
+        candidates.append(DATA_DIR / "wallpapers-pack")
+        if getattr(sys, "frozen", False):
+            # Also check parent workspace data/ so portable exe reuses the single unpacked copy
+            candidates.append(Path(sys.executable).resolve().parent.parent / "data" / "wallpapers-pack")
+        candidates.append(Path(__file__).resolve().parent / "data" / "wallpapers-pack")
+        for c in candidates:
+            if c.is_dir():
+                self._scan_pack_dir(c)
+                if self._pack_items:
+                    return
+
+    def _scan_pack_dir(self, folder: Path):
+        self._media_server.pack_dir = folder
+        items: list[dict] = []
+        try:
+            for entry in sorted(folder.iterdir(), key=lambda p: p.name.lower()):
+                if entry.is_dir() and (entry / "index.html").is_file():
+                    slug = entry.name
+                    enc_slug = urllib.parse.quote(slug)
+                    prev = f"http://127.0.0.1:{self._media_port}/pack/{enc_slug}/preview.png" \
+                        if (entry / "preview.png").is_file() else ""
+                    items.append({
+                        "id": f"pack:{slug}",
+                        "kind": "html",
+                        "title": self._pretty_pack_title(slug),
+                        "subtitle": "Interactive Live HTML",
+                        "url": f"http://127.0.0.1:{self._media_port}/pack/{enc_slug}/index.html",
+                        "previewUrl": prev,
+                    })
+                elif entry.is_file() and entry.suffix.lower() in VIDEO_EXTS:
+                    enc = urllib.parse.quote(entry.name)
+                    items.append({
+                        "id": f"pack:{entry.name}",
+                        "kind": "video",
+                        "title": self._pretty_pack_title(entry.stem),
+                        "subtitle": "Live Video · Untouched",
+                        "url": f"http://127.0.0.1:{self._media_port}/pack/{enc}",
+                        "previewUrl": "",
+                    })
+                elif entry.is_file() and entry.suffix.lower() in IMAGE_EXTS:
+                    enc = urllib.parse.quote(entry.name)
+                    url = f"http://127.0.0.1:{self._media_port}/pack/{enc}"
+                    items.append({
+                        "id": f"pack:{entry.name}",
+                        "kind": "image",
+                        "title": self._pretty_pack_title(entry.stem),
+                        "subtitle": "Image · Untouched",
+                        "url": url,
+                        "previewUrl": url,
+                    })
+        except Exception:
+            pass
+        self._pack_items = items
+
+    def import_wallpaper_pack(self) -> dict:
+        if not self._window:
+            return {"items": self._pack_items, "folder": ""}
+        try:
+            res = self._window.create_file_dialog(
+                webview.OPEN_DIALOG,
+                file_types=("Wallpaper Pack (*.zip)", "All files (*.*)"),
+            )
+        except Exception:
+            res = None
+        if not res:
+            return {"items": self._pack_items, "folder": ""}
+        chosen = Path(res[0] if isinstance(res, (list, tuple)) else str(res))
+        if not chosen.is_file() or chosen.suffix.lower() != ".zip":
+            return {"items": self._pack_items, "folder": ""}
+        pack_dir = DATA_DIR / "wallpapers-pack"
+        pack_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            with zipfile.ZipFile(chosen, "r") as zf:
+                for info in zf.infolist():
+                    if info.is_dir():
+                        continue
+                    fname = Path(info.filename).name
+                    if not fname:
+                        continue
+                    ext = Path(fname).suffix.lower()
+                    if ext == ".zip":
+                        slug = Path(fname).stem
+                        sub = pack_dir / slug
+                        sub.mkdir(parents=True, exist_ok=True)
+                        tmpz = pack_dir / f".{slug}.tmp.zip"
+                        with zf.open(info) as src, open(tmpz, "wb") as dst:
+                            dst.write(src.read())
+                        with zipfile.ZipFile(tmpz, "r") as inner:
+                            inner.extractall(sub)
+                        tmpz.unlink(missing_ok=True)
+                    elif ext in VIDEO_EXTS or ext in IMAGE_EXTS:
+                        with zf.open(info) as src, open(pack_dir / fname, "wb") as dst:
+                            dst.write(src.read())
+        except Exception:
+            return {"items": self._pack_items, "folder": ""}
+        self._scan_pack_dir(pack_dir)
+        with self._lock:
+            self._state["settings"]["wallpaperPackFolder"] = str(pack_dir)
+            self._write_state()
+        return {"items": self._pack_items, "folder": str(pack_dir)}
+
     def get_initial_state(self) -> dict:
         with self._lock:
             wp_url = f"http://127.0.0.1:{self._media_port}/wallpaper?v={int(time.time())}" \
@@ -508,6 +678,7 @@ class FocusPaneAPI:
                 "smtcAvailable": SMTC_AVAILABLE,
                 "localTracks": self._serialize_tracks(),
                 "customWallpaperUrl": wp_url,
+                "wallpaperPack": self._pack_items,
                 "isMini": self.is_mini,
                 "isFullscreen": self.is_fullscreen,
             }

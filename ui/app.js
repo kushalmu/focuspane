@@ -1,52 +1,24 @@
-/* FocusPane v2.1 — Apple StandBy × Nothing OS, 60fps Live Scenes & Opt-In Audio */
+/* FocusPane v3.0 — Real Spring Physics (k=300, c=20), 1px Spotlight Borders,
+ * Shared-Element Compact/Expanded Music Player, Untouched Wallpaper Pack,
+ * Custom SVG Fonts & Full Micro-Animation Craft Suite
+ */
 (function () {
-  const THEMES = ["aura", "nothing", "rainy-window", "rainforest", "dark-samurai", "fuji-dusk", "cozy-library", "zen"];
   const OPACITY_STEPS = [1.0, 0.88, 0.72, 0.56];
-  const FONT_CLASSES = ["auto", "dot", "seg", "bahnschrift", "geometric", "serif", "light", "rounded", "mono", "sans"];
-
-  // Strictly opt-in theme → ambient sound mapping (only fires when user enables autoAudio!)
-  const THEME_AUDIO_MAP = {
-    "aura":         "deep-brown",
-    "nothing":      "deep-brown",
-    "rainy-window": "rainy-study",
-    "rainforest":   "forest-calm",
-    "dark-samurai": "night-drive",
-    "fuji-dusk":    "forest-calm",
-    "cozy-library": "cozy-fire",
-    "zen":          "deep-brown",
-    "custom":       "rainy-study",
+  const FONT_CLASSES = ["auto", "dot", "pixel", "fearica", "editorial", "enegma", "nugget", "oline", "seg", "bahnschrift", "mono", "light"];
+  const APPLE_SCENES = ["midnight", "aurora", "amber", "polar", "velvet"];
+  const PRESET_LABELS = { "rainy-study": "Rainy Study", "night-drive": "Midnight Hum", "forest-calm": "Forest Calm", "cozy-fire": "Fireplace", "deep-brown": "Deep Brown", "silence": "Silence" };
+  const THEME_AUDIO_MAP = { "nothing": "deep-brown", "apple": "deep-brown", "custom": "rainy-study" };
+  const PLAY_PATHS = {
+    play:  ["M6 4 L12 8 L12 16 L6 20 Z", "M12 8 L20 12 L20 12 L12 16 Z"],
+    pause: ["M6 4 L10.5 4 L10.5 20 L6 20 Z", "M13.5 4 L18 4 L18 20 L13.5 20 Z"],
   };
-  const THEME_LABELS = {
-    "aura": "Aura Gradients",
-    "nothing": "Nothing OS",
-    "rainy-window": "Rainy Window",
-    "rainforest": "Rainforest",
-    "dark-samurai": "Dark Samurai",
-    "fuji-dusk": "Mt. Fuji Dusk",
-    "cozy-library": "Cozy Library",
-    "zen": "Zen Minimal",
-    "custom": "Custom Image",
-  };
-  const SCENE_LABELS = {
-    "aurora": "Midnight Aurora",
-    "matcha": "Matcha Sage",
-    "peach": "Peach Dusk",
-    "nordic": "Nordic Mist",
-    "velvet": "Violet Velvet",
-    "zen-paper": "Paper Light",
-    "zen-graphite": "Matte Graphite",
-    "zen-oled": "Pure OLED",
-  };
-  const PRESET_LABELS = {
-    "rainy-study": "Rainy Study",
-    "night-drive": "Midnight Hum",
-    "forest-calm": "Forest Calm",
-    "cozy-fire": "Fireplace",
-    "deep-brown": "Deep Brown",
-    "silence": "Silence",
-  };
+  const ICON_PLAY_MINI = '<polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/>';
+  const ICON_PAUSE_MINI = '<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>';
+  const ICON_VOL = '<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
+  const ICON_MUTE = '<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M23 9l-6 6M17 9l6 6"/>';
 
   const api = () => window.pywebview && window.pywebview.api;
+  const $ = (id) => document.getElementById(id);
 
   const state = {
     mode: "pomodoro",
@@ -69,30 +41,36 @@
     isFullscreen: false,
     drawerOpen: false,
     settingsTab: "appearance",
-    musicExpanded: false,
-    musicPinned: false,
-    musicHoverIn: null,
-    musicHoverOut: null,
+
+    musicView: "compact",  // compact | expanded
+    musicPanel: "none",    // none | ambient | system | local
     musicTab: "ambient",
     activePreset: "",
     localTracks: [],
     localFilter: "",
     localIdx: -1,
-    localShuffle: false,
-    localRepeat: "off",
     localPlaying: false,
     smtcPlaying: false,
+    smtcTitle: "",
+    smtcArtist: "",
+    smtcAlbum: "",
+    smtcPos: 0,
+    smtcDur: 0,
+    smtcThumb: "",
     ambientMuted: false,
+
+    wallpaperPack: [],
     customWallpaperUrl: "",
     history: [],
     saveTimer: null,
     idleTimer: null,
+    toasts: [],
 
     settings: {
-      theme: "aura",
-      scene: "aurora",
+      theme: "nothing",
+      scene: "midnight",
+      wallpaperPackFolder: "",
       customWallpaper: "",
-      customOverlay: "rain-glass",
       accent: "#ffffff",
       fontStyle: "auto",
       digitScale: 1.0,
@@ -106,7 +84,7 @@
       longBreakMin: 15,
       roundsBeforeLong: 4,
       autoStart: false,
-      autoAudio: false, // STRICTLY OFF by default — opt-in only!
+      autoAudio: false,
       overtime: true,
       chime: "bowl",
       chimeVolume: 0.65,
@@ -120,9 +98,11 @@
     },
   };
 
-  const $ = (id) => document.getElementById(id);
   const el = {
     body: document.body,
+    bgVideo: $("bgVideo"),
+    bgFrame: $("bgFrame"),
+    bgImage: $("bgImage"),
     canvas: $("bgCanvas"),
     modeDock: $("modeDock"),
     modeIndicator: $("modeIndicator"),
@@ -136,11 +116,10 @@
     pomoTimeDot: $("pomoTimeDot"),
     pomoStartBtn: $("pomoStartBtn"),
     pomoStartLabel: $("pomoStartLabel"),
+    pomoStartLabelClone: $("pomoStartLabelClone"),
     pomoExtendBtn: $("pomoExtendBtn"),
     pomoFlowBreakBtn: $("pomoFlowBreakBtn"),
-    pomoResetBtn: $("pomoResetBtn"),
     roundDots: $("roundDots"),
-    timerFrame: $("timerFrame"),
     clockDate: $("clockDate"),
     clockTimeSans: $("clockTimeSans"),
     clockTimeDot: $("clockTimeDot"),
@@ -150,41 +129,63 @@
     swTimeDot: $("swTimeDot"),
     swMs: $("swMs"),
     swStartLabel: $("swStartLabel"),
+    swStartLabelClone: $("swStartLabelClone"),
     lapsList: $("lapsList"),
     miniRingFill: $("miniRingFill"),
     miniLabel: $("miniLabel"),
     miniTime: $("miniTime"),
     miniPlayIcon: $("miniPlayIcon"),
-    musicWrap: $("musicWrap"),
-    musicPillBtn: $("musicPillBtn"),
-    musicPillLabel: $("musicPillLabel"),
+    playerCard: $("playerCard"),
+    pcBackdrop: $("pcBackdrop"),
+    pcArtImg: $("pcArtImg"),
+    pcArtFallback: $("pcArtFallback"),
+    pcTitle: $("pcTitle"),
+    pcSub: $("pcSub"),
+    pcCurTime: $("pcCurTime"),
+    pcRemTime: $("pcRemTime"),
+    pcSeek: $("pcSeek"),
+    pcMorphIcon: $("pcMorphIcon"),
+    pcClosePanel: $("pcClosePanel"),
+    pcTabInd: $("pcTabInd"),
     eqBars: $("eqBars"),
-    deckStatusDot: $("deckStatusDot"),
-    deckHeading: $("deckHeading"),
-    btnPinMusic: $("btnPinMusic"),
     glyphProgress: $("glyphProgress"),
     glyphCode: $("glyphCode"),
     glyphState: $("glyphState"),
     glyphPct: $("glyphPct"),
     drawer: $("drawer"),
     drawerBackdrop: $("drawerBackdrop"),
-    toast: $("toast"),
+    smBody: $("smBody"),
+    smScrollShade: $("smScrollShade"),
+    smNavInd: $("smNavInd"),
+    toastStack: $("toastStack"),
     localAudio: $("localAudio"),
   };
 
   const sceneEngine = new window.SceneEngine(el.canvas);
 
-  const ICON_PLAY = '<polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/>';
-  const ICON_PAUSE = '<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>';
-  const ICON_VOL = '<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
-  const ICON_MUTE = '<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M23 9l-6 6M17 9l6 6"/>';
-
-  let toastTimer = null;
+  /* =============================================================
+   * STACKED TOAST NOTIFICATIONS (edge slide + depth scaling!)
+   * ============================================================= */
   function toast(msg) {
-    el.toast.textContent = msg;
-    el.toast.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.remove("show"), 1900);
+    const node = document.createElement("div");
+    node.className = "toast-item";
+    node.textContent = msg;
+    el.toastStack.appendChild(node);
+    state.toasts.unshift(node);
+    if (state.toasts.length > 3) {
+      const old = state.toasts.pop();
+      old.classList.remove("in"); old.classList.add("out");
+      setTimeout(() => old.remove(), 260);
+    }
+    const layout = () => state.toasts.forEach((n, i) => n.style.setProperty("--ti", String(i)));
+    requestAnimationFrame(() => { layout(); node.classList.add("in"); });
+    setTimeout(() => {
+      const idx = state.toasts.indexOf(node);
+      if (idx !== -1) state.toasts.splice(idx, 1);
+      node.classList.remove("in"); node.classList.add("out");
+      layout();
+      setTimeout(() => node.remove(), 280);
+    }, 2200);
   }
 
   function queueSave(partial) {
@@ -205,9 +206,121 @@
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
     return h > 0 ? `${h}:${pad2(m)}:${pad2(sec)}` : `${pad2(m)}:${pad2(sec)}`;
   }
-  function fmtSec(sec) { return !isFinite(sec) || sec < 0 ? "0:00" : `${Math.floor(sec / 60)}:${pad2(sec % 60)}`; }
+  function fmtSec(sec) { if (!isFinite(sec) || sec < 0) return "0:00"; return `${Math.floor(sec / 60)}:${pad2(sec % 60)}`; }
 
-  /* Apple StandBy Dual-Slot Odometer Digit Renderer (zero blur, buttery 60fps!) */
+  function setBtnLabel(mainEl, cloneEl, text) {
+    if (mainEl) mainEl.textContent = text;
+    if (cloneEl) cloneEl.textContent = text;
+  }
+
+  /* =============================================================
+   * REAL DAMPED SPRING MAGNETIC ENGINE (stiffness: 300, damping: 20)
+   * + GLOBAL 1PX SPOTLIGHT BORDER TRACKING (Linear / Raycast / Apple)
+   * ============================================================= */
+  const springs = [];
+  let springRaf = null;
+  function stepSprings() {
+    const dt = 1 / 60, k = 300, c = 20;
+    let active = false;
+    for (const s of springs) {
+      const ax = -k * (s.x - s.tx) - c * s.vx;
+      const ay = -k * (s.y - s.ty) - c * s.vy;
+      s.vx += ax * dt; s.vy += ay * dt;
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      if (Math.abs(s.x - s.tx) < 0.04 && Math.abs(s.y - s.ty) < 0.04 && Math.abs(s.vx) < 0.08 && Math.abs(s.vy) < 0.08) {
+        s.x = s.tx; s.y = s.ty; s.vx = 0; s.vy = 0;
+      } else {
+        active = true;
+      }
+      s.el.style.setProperty("--sp-x", `${s.x.toFixed(2)}px`);
+      s.el.style.setProperty("--sp-y", `${s.y.toFixed(2)}px`);
+      s.el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0)`;
+    }
+    if (active) springRaf = requestAnimationFrame(stepSprings);
+    else springRaf = null;
+  }
+  function kickSprings() { if (!springRaf) springRaf = requestAnimationFrame(stepSprings); }
+
+  function initCursorAndSprings() {
+    // 1px Border Spotlight tracking across every .spot-card globally!
+    window.addEventListener("pointermove", (e) => {
+      if (!state.settings.cursorFx || state.settings.motion === "still") return;
+      document.querySelectorAll(".spot-card").forEach((card) => {
+        const r = card.getBoundingClientRect();
+        if (r.width === 0) return;
+        const near = e.clientX > r.left - 140 && e.clientX < r.right + 140 && e.clientY > r.top - 140 && e.clientY < r.bottom + 140;
+        if (near) {
+          card.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
+          card.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
+          card.style.setProperty("--spot-op", "1");
+        } else {
+          card.style.setProperty("--spot-op", "0");
+        }
+      });
+    }, { passive: true });
+
+    // Real spring magnetic pull (stiffness 300, damping 20)
+    document.querySelectorAll(".magnetic").forEach((btn) => {
+      const s = { el: btn, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 };
+      springs.push(s);
+      btn.addEventListener("pointermove", (e) => {
+        if (!state.settings.cursorFx || state.settings.motion === "still") return;
+        const r = btn.getBoundingClientRect();
+        s.tx = Math.max(-10, Math.min(10, (e.clientX - (r.left + r.width * 0.5)) * 0.28));
+        s.ty = Math.max(-7, Math.min(7, (e.clientY - (r.top + r.height * 0.5)) * 0.28));
+        kickSprings();
+      }, { passive: true });
+      btn.addEventListener("pointerleave", () => {
+        s.tx = 0; s.ty = 0; kickSprings();
+      });
+    });
+  }
+
+  /* =============================================================
+   * INTERRUPTIBLE DRAG / FLICK SETTINGS DRAWER (Rubber-band edges!)
+   * ============================================================= */
+  function initInterruptibleDrawer() {
+    const handle = $("smDragHandle");
+    let dragging = false, startY = 0, lastY = 0, lastT = 0, vy = 0, curY = 0;
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      dragging = true; startY = lastY = e.clientY; lastT = performance.now(); vy = 0; curY = 0;
+      el.drawer.classList.add("dragging");
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const now = performance.now();
+      const raw = e.clientY - startY;
+      // Rubber-band resistance when pulling upward past rest position
+      curY = raw < 0 ? raw * 0.22 : raw;
+      vy = (e.clientY - lastY) / Math.max(8, now - lastT);
+      lastY = e.clientY; lastT = now;
+      el.drawer.style.setProperty("--drag-y", `${curY.toFixed(1)}px`);
+      el.drawer.style.opacity = String(Math.max(0.35, 1 - curY / 380));
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      el.drawer.classList.remove("dragging");
+      el.drawer.style.opacity = "";
+      if (curY > 110 || vy > 0.55) {
+        closeDrawer();
+      }
+      el.drawer.style.setProperty("--drag-y", "0px");
+    };
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+
+    // Progressive Scroll Blur under floating header
+    el.smBody.addEventListener("scroll", () => {
+      el.smScrollShade.classList.toggle("on", el.smBody.scrollTop > 8);
+    }, { passive: true });
+  }
+
+  /* =============================================================
+   * APPLE STANDBY ODOMETER ROLL + CUSTOM SVG FONTS
+   * ============================================================= */
   function renderRolling(container, text, dir = "down") {
     if (!container) return;
     const str = String(text);
@@ -235,6 +348,8 @@
   function setTimeNode(sansEl, dotEl, text, dir = "down") {
     const f = state.settings.fontStyle;
     if (f === "dot") window.DotMatrix.render(dotEl, text);
+    else if (f === "pixel") window.DotMatrix.renderPixel(dotEl, text);
+    else if (f === "fearica") window.DotMatrix.renderFearica(dotEl, text);
     else if (f === "seg") window.DotMatrix.renderSeg(dotEl, text);
     else renderRolling(sansEl, text, dir);
   }
@@ -247,89 +362,12 @@
     }
     if (el.glyphState && label) el.glyphState.textContent = label.toUpperCase();
     if (el.glyphCode) el.glyphCode.textContent = state.mode === "pomodoro" ? `0${state.round}` : state.mode === "clock" ? "CLK" : "SW";
-    sceneEngine.setTimerState({ progress, active });
+    sceneEngine.setTimerState({ active });
   }
 
-  // --- Opt-in Ambient Audio Presets ---
-  function applyPreset(presetId, silentToast = false) {
-    const applied = window.FocusAudio.applyPreset(presetId);
-    if (!applied) return;
-    state.activePreset = presetId === "silence" ? "" : presetId;
-    state.ambientMuted = false;
-    window.FocusAudio.setMuted(false);
-    state.settings.ambient = applied;
-    document.querySelectorAll("[data-amb]").forEach((inp) => { inp.value = applied[inp.dataset.amb] ?? 0; });
-    document.querySelectorAll("[data-preset]").forEach((c) => c.classList.toggle("active", c.dataset.preset === presetId && presetId !== "silence"));
-    queueSave({ ambient: applied });
-    syncEqIndicator();
-    updateSettingsPreview();
-    if (!silentToast && presetId !== "silence") toast(`Audio · ${PRESET_LABELS[presetId] || presetId}`);
-  }
-
-  function maybeAutoAudio() {
-    if (!state.settings.autoAudio) return; // Strictly opt-in!
-    const preset = THEME_AUDIO_MAP[state.settings.theme] || "deep-brown";
-    applyPreset(preset, true);
-  }
-
-  // --- Enhanced Cursor Micro-Animations ---
-  function initCursorEffects() {
-    document.querySelectorAll(".glass-spot").forEach((card) => {
-      card.addEventListener("pointermove", (e) => {
-        if (!state.settings.cursorFx || state.settings.motion === "still") return;
-        const r = card.getBoundingClientRect();
-        card.style.setProperty("--mx", `${((e.clientX - r.left) / Math.max(1, r.width)) * 100}%`);
-        card.style.setProperty("--my", `${((e.clientY - r.top) / Math.max(1, r.height)) * 100}%`);
-      }, { passive: true });
-    });
-
-    document.querySelectorAll(".magnetic").forEach((btn) => {
-      btn.addEventListener("pointermove", (e) => {
-        if (!state.settings.cursorFx || state.settings.motion === "still") return;
-        const r = btn.getBoundingClientRect();
-        const dx = (e.clientX - (r.left + r.width * 0.5)) * 0.28;
-        const dy = (e.clientY - (r.top + r.height * 0.5)) * 0.28;
-        btn.style.setProperty("--mag-x", `${Math.max(-11, Math.min(11, dx)).toFixed(1)}px`);
-        btn.style.setProperty("--mag-y", `${Math.max(-7, Math.min(7, dy)).toFixed(1)}px`);
-      }, { passive: true });
-      btn.addEventListener("pointerleave", () => {
-        btn.style.setProperty("--mag-x", "0px");
-        btn.style.setProperty("--mag-y", "0px");
-      });
-    });
-  }
-
-  // --- Hover-Expand Sound Deck ---
-  function setMusicExpanded(exp) {
-    state.musicExpanded = !!exp;
-    el.musicWrap.classList.toggle("expanded", state.musicExpanded);
-    $("musicPopover").setAttribute("aria-hidden", state.musicExpanded ? "false" : "true");
-    if (state.musicExpanded && state.musicTab === "system") refreshSMTC();
-  }
-  function initHoverMusic() {
-    el.musicWrap.addEventListener("mouseenter", () => {
-      clearTimeout(state.musicHoverOut);
-      state.musicHoverIn = setTimeout(() => setMusicExpanded(true), 70);
-    });
-    el.musicWrap.addEventListener("mouseleave", () => {
-      clearTimeout(state.musicHoverIn);
-      if (state.musicPinned) return;
-      state.musicHoverOut = setTimeout(() => setMusicExpanded(false), 300);
-    });
-    el.btnPinMusic.addEventListener("click", (e) => {
-      e.stopPropagation();
-      state.musicPinned = !state.musicPinned;
-      el.btnPinMusic.classList.toggle("pinned", state.musicPinned);
-    });
-    el.musicPillBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      state.musicPinned = !state.musicPinned;
-      el.btnPinMusic.classList.toggle("pinned", state.musicPinned);
-      setMusicExpanded(state.musicPinned || !state.musicExpanded);
-    });
-  }
-
-  // --- Spring Pill / Underline Indicators ---
+  /* =============================================================
+   * SLIDING PILL INDICATORS (Mode, Phase, Music Tabs, Settings Nav)
+   * ============================================================= */
   function moveIndicator(dock, indicator, activeBtn, offsetLeft = 3) {
     if (!dock || !indicator || !activeBtn) return;
     const dr = dock.getBoundingClientRect(), br = activeBtn.getBoundingClientRect();
@@ -341,82 +379,147 @@
     requestAnimationFrame(() => {
       moveIndicator(el.modeDock, el.modeIndicator, el.modeDock.querySelector(".dock-btn.active"), 3);
       moveIndicator(el.pomoSubDock, el.pomoSubIndicator, el.pomoSubDock.querySelector(".phase-btn.active"), 0);
+      const navBtns = [...document.querySelectorAll(".sm-nav-btn")];
+      const ai = Math.max(0, navBtns.findIndex((b) => b.classList.contains("active")));
+      if (el.smNavInd) el.smNavInd.style.transform = `translateY(${ai * 39}px)`;
+      const tabIdx = ["ambient", "system", "local"].indexOf(state.musicTab);
+      if (el.pcTabInd && tabIdx >= 0) el.pcTabInd.style.transform = `translateX(${tabIdx * 100}%)`;
     });
   }
 
-  // --- Live Settings Preview ---
+  /* =============================================================
+   * UNTOUCHED USER WALLPAPER PACK RENDERER (zero edits!)
+   * ============================================================= */
+  function getPackItem(themeId) {
+    return state.wallpaperPack.find((x) => x.id === themeId) || null;
+  }
+
+  function applyWallpaperMedia(theme) {
+    const isPack = theme.startsWith("pack:");
+    const isCustom = theme === "custom" && !!state.customWallpaperUrl;
+
+    // Reset all media layers cleanly
+    el.bgVideo.hidden = true; el.bgVideo.pause();
+    el.bgFrame.hidden = true; el.bgFrame.src = "about:blank";
+    el.bgImage.hidden = true;
+
+    if (isPack) {
+      const item = getPackItem(theme);
+      if (item) {
+        if (item.kind === "video") {
+          if (el.bgVideo.src !== item.url) el.bgVideo.src = item.url;
+          el.bgVideo.hidden = false;
+          el.bgVideo.play().catch(() => {});
+        } else if (item.kind === "html") {
+          if (el.bgFrame.src !== item.url) el.bgFrame.src = item.url;
+          el.bgFrame.hidden = false;
+        } else if (item.kind === "image") {
+          el.bgImage.src = item.url;
+          el.bgImage.hidden = false;
+        }
+      }
+    } else if (isCustom) {
+      el.bgImage.src = state.customWallpaperUrl;
+      el.bgImage.hidden = false;
+    }
+  }
+
+  function renderPackUI() {
+    const grid = $("packGrid");
+    const dots = $("themeDots");
+    if (grid) {
+      if (!state.wallpaperPack.length) {
+        grid.innerHTML = `<div class="pack-empty">No pack loaded yet. Click <strong>Import .zip</strong> to add untouched live wallpapers.</div>`;
+      } else {
+        grid.innerHTML = state.wallpaperPack.map((item) => {
+          const badge = item.kind === "video" ? "MP4" : item.kind === "html" ? "LIVE" : "IMG";
+          const bgStyle = item.previewUrl ? `style="background-image:url('${item.previewUrl}')"` : "";
+          const active = state.settings.theme === item.id ? " active" : "";
+          return `<button class="theme-pro-card spot-card tactile${active}" data-theme="${item.id}">
+            <div class="tpc-art tpc-vid" ${bgStyle}><span>${item.previewUrl ? "" : "▶"}</span><em class="tpc-badge">${badge}</em></div>
+            <div class="tpc-info"><strong>${item.title}</strong><span>${item.subtitle}</span></div>
+          </button>`;
+        }).join("");
+        grid.querySelectorAll("[data-theme]").forEach((btn) => btn.addEventListener("click", () => {
+          queueSave({ theme: btn.dataset.theme }); applySettings(); maybeAutoAudio();
+        }));
+      }
+    }
+    if (dots) {
+      let html = `<button class="td-btn${state.settings.theme === "nothing" ? " active" : ""}" data-qtheme="nothing" title="Nothing OS"><i class="td-nothing"></i></button>`;
+      html += `<button class="td-btn${state.settings.theme === "apple" ? " active" : ""}" data-qtheme="apple" title="Apple StandBy"><i class="td-apple"></i></button>`;
+      state.wallpaperPack.slice(0, 7).forEach((item) => {
+        const st = item.previewUrl ? `style="background:url('${item.previewUrl}') center/cover"` : "";
+        html += `<button class="td-btn${state.settings.theme === item.id ? " active" : ""}" data-qtheme="${item.id}" title="${item.title}"><i class="td-pack" ${st}></i></button>`;
+      });
+      dots.innerHTML = html;
+      dots.querySelectorAll("[data-qtheme]").forEach((b) => b.addEventListener("click", () => {
+        queueSave({ theme: b.dataset.qtheme }); applySettings(); maybeAutoAudio();
+      }));
+    }
+  }
+
+  function allThemeIds() {
+    return ["nothing", "apple", ...state.wallpaperPack.map((x) => x.id)];
+  }
+
   function updateSettingsPreview() {
     const s = state.settings;
     const pv = $("smPreview"), tm = $("smpTime"), ln = $("smpLine");
     if (!pv || !tm || !ln) return;
-
-    const bgMap = {
-      aura: {
+    let label = "Nothing OS", sub = "Glyph Rings · ";
+    if (s.theme === "nothing") {
+      pv.style.background = "radial-gradient(circle, rgba(255,255,255,0.18) 1px, transparent 1.2px) 0 0/10px 10px, #050506";
+      ln.style.background = "#d71921";
+    } else if (s.theme === "apple") {
+      const m = {
+        midnight: "radial-gradient(circle at 22% 30%, #312e81, transparent 62%), radial-gradient(circle at 80% 72%, #1e3a8a, transparent 58%), #060912",
         aurora: "radial-gradient(circle at 22% 30%, #10b981, transparent 60%), radial-gradient(circle at 80% 72%, #4338ca, transparent 58%), #060d18",
-        matcha: "radial-gradient(circle at 22% 30%, #6e946c, transparent 60%), radial-gradient(circle at 80% 72%, #9a9f7a, transparent 58%), #101712",
-        peach:  "radial-gradient(circle at 22% 30%, #ea7458, transparent 60%), radial-gradient(circle at 80% 72%, #be5276, transparent 58%), #160d14",
-        nordic: "radial-gradient(circle at 22% 30%, #6488a8, transparent 60%), radial-gradient(circle at 80% 72%, #3a526e, transparent 58%), #0d131a",
+        amber: "radial-gradient(circle at 22% 30%, #d97706, transparent 60%), radial-gradient(circle at 80% 72%, #7c2d12, transparent 58%), #140804",
+        polar: "radial-gradient(circle at 22% 30%, #38bdf8, transparent 60%), radial-gradient(circle at 80% 72%, #1e3a8a, transparent 58%), #06101c",
         velvet: "radial-gradient(circle at 22% 30%, #8b5cf6, transparent 60%), radial-gradient(circle at 80% 72%, #431a80, transparent 58%), #0c0816",
-      }[s.scene] || "radial-gradient(circle at 22% 30%, #10b981, transparent 60%), radial-gradient(circle at 80% 72%, #4338ca, transparent 58%), #060d18",
-      "nothing": "radial-gradient(circle, rgba(255,255,255,0.18) 1px, transparent 1.2px) 0 0/10px 10px, #050506",
-      "rainy-window": "url('wallpapers/rainy-window.jpg') center/cover",
-      "rainforest": "url('wallpapers/rainforest.jpg') center/cover",
-      "dark-samurai": "url('wallpapers/dark-samurai.jpg') center/cover",
-      "cozy-library": "url('wallpapers/cozy-library.jpg') center/cover",
-      "fuji-dusk": "linear-gradient(180deg, #161d40, #a86b7a 72%, #262240 73%)",
-      "zen": s.scene === "zen-paper" ? "#f2eee6" : s.scene === "zen-oled" ? "#000000" : "#181b21",
-      "custom": state.customWallpaperUrl ? `url('${state.customWallpaperUrl}') center/cover` : "#0c0f16",
-    };
-    pv.style.background = bgMap[s.theme] || bgMap.aura;
-    const isLight = s.theme === "zen" && s.scene === "zen-paper";
-    tm.style.color = isLight ? "#1d1c1a" : "#ffffff";
-    ln.style.background = s.theme === "nothing" ? "#d71921" : (isLight ? "#1d1c1a" : s.accent);
-
-    const sub = (s.theme === "aura" || s.theme === "zen") && SCENE_LABELS[s.scene] ? ` · ${SCENE_LABELS[s.scene]}` : "";
-    $("smpLabel").textContent = `${THEME_LABELS[s.theme] || s.theme}${sub}`;
-    $("smpSub").textContent = `Open Zen Canvas · ${s.fontStyle.toUpperCase()} font`;
-  }
-
-  function setSettingsTab(tab) {
-    state.settingsTab = tab;
-    const titles = { appearance: "Themes", typography: "Typography", audio: "Audio & Chimes", timer: "Timer & Window", history: "Offline History" };
-    $("smTitle").textContent = titles[tab] || "Settings";
-    document.querySelectorAll(".sm-nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.stab === tab));
-    document.querySelectorAll(".sm-pane").forEach((p) => p.classList.toggle("active", p.dataset.spane === tab));
-    $("smPreviewWrap").style.display = (tab === "appearance" || tab === "typography") ? "flex" : "none";
-    if (tab === "history") renderHistory();
-    updateSettingsPreview();
+      }[s.scene] || "radial-gradient(circle at 22% 30%, #312e81, transparent 62%), #060912";
+      pv.style.background = m; ln.style.background = s.accent;
+      label = `Apple StandBy · ${s.scene.toUpperCase()}`; sub = "Silky GPU mesh · ";
+    } else if (s.theme.startsWith("pack:")) {
+      const item = getPackItem(s.theme);
+      label = item ? item.title : "Live Wallpaper"; sub = "Untouched original · ";
+      pv.style.background = item && item.previewUrl ? `url('${item.previewUrl}') center/cover` : "linear-gradient(135deg,#18181b,#27272a)";
+      ln.style.background = s.accent;
+    } else if (s.theme === "custom") {
+      label = "Custom Image"; sub = "Untouched original · ";
+      pv.style.background = state.customWallpaperUrl ? `url('${state.customWallpaperUrl}') center/cover` : "#111";
+      ln.style.background = s.accent;
+    }
+    $("smpLabel").textContent = label;
+    $("smpSub").textContent = `${sub}${s.fontStyle.toUpperCase()} font`;
   }
 
   function applySettings() {
     const s = state.settings;
-    [...THEMES, "custom"].forEach((t) => el.body.classList.remove(`theme-${t}`));
-    el.body.classList.add(`theme-${s.theme}`);
+    el.body.classList.remove("theme-nothing", "theme-apple", "theme-pack", "theme-custom");
+    if (s.theme === "nothing") el.body.classList.add("theme-nothing");
+    else if (s.theme === "apple") el.body.classList.add("theme-apple");
+    else if (s.theme.startsWith("pack:")) el.body.classList.add("theme-pack");
+    else el.body.classList.add("theme-custom");
 
-    ["aurora","matcha","peach","nordic","velvet","zen-paper","zen-graphite","zen-oled","custom"]
-      .forEach((sc) => el.body.classList.remove(`scene-${sc}`));
-    el.body.classList.add(`scene-${s.scene}`);
+    APPLE_SCENES.forEach((sc) => el.body.classList.remove(`scene-${sc}`));
+    el.body.classList.add(`scene-${s.scene || "midnight"}`);
 
     FONT_CLASSES.forEach((f) => el.body.classList.remove(`font-${f}`));
     el.body.classList.add(`font-${s.fontStyle}`);
 
-    ["full","reduced","still"].forEach((m) => el.body.classList.remove(`motion-${m}`));
+    ["full", "reduced", "still"].forEach((m) => el.body.classList.remove(`motion-${m}`));
     el.body.classList.add(`motion-${s.motion}`);
-
     el.body.classList.toggle("cursor-fx-on", !!s.cursorFx);
     el.body.classList.toggle("hover-reveal-on", !!s.hoverReveal);
     if (!s.hoverReveal) el.body.classList.remove("chrome-idle");
 
-    const root = document.documentElement.style;
-    root.setProperty("--accent", s.accent);
-    root.setProperty("--digit-scale", String(s.digitScale || 1));
+    document.documentElement.style.setProperty("--accent", s.accent);
+    document.documentElement.style.setProperty("--digit-scale", String(s.digitScale || 1));
 
-    sceneEngine.configure({
-      theme: s.theme, scene: s.scene, motion: s.motion,
-      cursorFx: !!s.cursorFx, accent: s.accent,
-      customWallpaperUrl: state.customWallpaperUrl,
-      customOverlay: s.customOverlay,
-    });
+    applyWallpaperMedia(s.theme);
+    sceneEngine.configure({ theme: s.theme, scene: s.scene, motion: s.motion, cursorFx: !!s.cursorFx });
 
     document.querySelectorAll(".theme-pro-card").forEach((b) => b.classList.toggle("active", b.dataset.theme === s.theme));
     document.querySelectorAll(".td-btn").forEach((b) => b.classList.toggle("active", b.dataset.qtheme === s.theme));
@@ -424,11 +527,7 @@
     document.querySelectorAll(".fp-card").forEach((b) => b.classList.toggle("active", b.dataset.font === s.fontStyle));
     document.querySelectorAll(".swatch").forEach((b) => b.classList.toggle("active", b.dataset.accent.toLowerCase() === s.accent.toLowerCase()));
     $("accentPicker").value = /^#[0-9a-f]{6}$/i.test(s.accent) ? s.accent : "#ffffff";
-
-    $("auraPaletteBlock").hidden = s.theme !== "aura";
-    $("zenSurfaceBlock").hidden = s.theme !== "zen";
-    $("customOverlayRow").hidden = s.theme !== "custom";
-    $("customOverlaySelect").value = s.customOverlay || "rain-glass";
+    $("applePaletteBlock").hidden = s.theme !== "apple";
     $("digitScaleRange").value = s.digitScale || 1;
     document.querySelectorAll("#motionSeg button").forEach((b) => b.classList.toggle("active", b.dataset.motion === s.motion));
     document.querySelectorAll("#cornerSeg button").forEach((b) => b.classList.toggle("active", b.dataset.corner === s.miniCorner));
@@ -441,21 +540,12 @@
     setSwitch("sw24h", s.clock24h);
     setSwitch("swSeconds", s.showSeconds);
     setSwitch("swHotkeys", s.globalHotkeys);
-    $("inFocus").value = s.focusMin;
-    $("inShort").value = s.shortBreakMin;
-    $("inLong").value = s.longBreakMin;
-    $("inRounds").value = s.roundsBeforeLong;
-    $("chimeSelect").value = s.chime;
-    $("chimeVolRange").value = s.chimeVolume;
-    $("miniOpRange").value = s.miniOpacity;
-    $("localVol").value = s.localVolume ?? 0.85;
+    $("inFocus").value = s.focusMin; $("inShort").value = s.shortBreakMin; $("inLong").value = s.longBreakMin; $("inRounds").value = s.roundsBeforeLong;
+    $("chimeSelect").value = s.chime; $("chimeVolRange").value = s.chimeVolume; $("miniOpRange").value = s.miniOpacity;
     el.localAudio.volume = s.localVolume ?? 0.85;
+    document.querySelectorAll("[data-amb]").forEach((inp) => { inp.value = s.ambient?.[inp.dataset.amb] ?? (inp.dataset.amb === "master" ? 0.6 : 0); });
 
-    document.querySelectorAll("[data-amb]").forEach((inp) => {
-      const k = inp.dataset.amb;
-      inp.value = s.ambient && typeof s.ambient[k] === "number" ? s.ambient[k] : (k === "master" ? 0.6 : 0);
-    });
-
+    renderPackUI();
     renderRoundDots();
     renderPomodoro();
     renderClock();
@@ -465,272 +555,120 @@
   }
 
   function setSwitch(id, on) {
-    const sw = $(id);
-    if (!sw) return;
-    sw.classList.toggle("on", !!on);
-    sw.setAttribute("aria-checked", on ? "true" : "false");
+    const sw = $(id); if (!sw) return;
+    sw.classList.toggle("on", !!on); sw.setAttribute("aria-checked", on ? "true" : "false");
   }
 
-  // --- Modes & Timer ---
-  function setMode(mode) {
-    state.mode = mode;
-    el.body.dataset.mode = mode;
-    el.modeDock.querySelectorAll(".dock-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
-    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-    $(mode === "pomodoro" ? "viewPomodoro" : mode === "clock" ? "viewClock" : "viewStopwatch").classList.add("active");
-    syncIndicators();
-    updateMiniView();
+  /* =============================================================
+   * MUSIC PLAYER (Compact ↔ Expanded Morph + SVG Play↔Pause Morph!)
+   * ============================================================= */
+  function setMorphPlay(isPlaying) {
+    const p = isPlaying ? PLAY_PATHS.pause : PLAY_PATHS.play;
+    const paths = el.pcMorphIcon.querySelectorAll("path");
+    if (paths[0]) paths[0].setAttribute("d", p[0]);
+    if (paths[1]) paths[1].setAttribute("d", p[1]);
+    $("pcPlay").setAttribute("aria-pressed", isPlaying ? "true" : "false");
   }
 
-  function phaseDurationMs(phase) {
-    if (phase === "short") return state.settings.shortBreakMin * 60 * 1000;
-    if (phase === "long") return state.settings.longBreakMin * 60 * 1000;
-    return state.settings.focusMin * 60 * 1000;
+  function setPlayerView(view) {
+    state.musicView = view;
+    el.playerCard.dataset.view = view;
+  }
+  function setPlayerPanel(panel) {
+    state.musicPanel = state.musicPanel === panel ? "none" : panel;
+    el.playerCard.dataset.panel = state.musicPanel;
+    el.pcClosePanel.hidden = state.musicPanel === "none";
+    $("pcAmbientBtn").classList.toggle("active", state.musicPanel === "ambient");
+    $("pcQueueBtn").classList.toggle("active", state.musicPanel === "local");
+    if (state.musicPanel !== "none") setMusicTab(state.musicPanel);
   }
 
-  function setPhase(phase, resetTimer = true) {
-    state.phase = phase;
-    el.pomoSubDock.querySelectorAll(".phase-btn").forEach((b) => b.classList.toggle("active", b.dataset.phase === phase));
-    el.pomoExtendBtn.hidden = phase === "flow";
-    el.pomoFlowBreakBtn.hidden = phase !== "flow";
-    if (resetTimer) {
-      state.running = false; state.overtime = false;
-      state.elapsedMs = 0; state.sessionStartMs = null;
-      state.totalMs = phaseDurationMs(phase); state.remainingMs = state.totalMs;
-      el.body.classList.remove("timer-running", "is-overtime");
-      el.pomoStartLabel.textContent = "Start";
-    }
-    syncIndicators(); renderPomodoro();
-  }
-
-  function renderRoundDots() {
-    const total = Math.max(2, Math.min(12, state.settings.roundsBeforeLong || 4));
-    let html = "";
-    for (let i = 1; i <= total; i++) {
-      let cls = "round-dot";
-      if (i < state.round) cls += " done";
-      else if (i === state.round && state.phase === "focus") cls += " current";
-      html += `<span class="${cls}"></span>`;
-    }
-    el.roundDots.innerHTML = html;
-  }
-
-  function renderPomodoro() {
-    let text = "", progress = 1, badge = "Ready";
-    if (state.phase === "flow") {
-      text = fmtMSFloor(state.elapsedMs);
-      progress = (state.elapsedMs % 60000) / 60000;
-      badge = state.running ? "In Flow" : state.elapsedMs > 0 ? "Flow Paused" : "Flowmodoro";
-    } else if (state.overtime) {
-      text = `+${fmtMSFloor(state.elapsedMs)}`; progress = 1; badge = "Overtime";
-    } else {
-      text = fmtMS(state.remainingMs);
-      progress = state.totalMs > 0 ? Math.max(0, Math.min(1, state.remainingMs / state.totalMs)) : 0;
-      badge = state.running
-        ? (state.phase === "focus" ? "Focusing" : state.phase === "short" ? "Short Break" : "Long Break")
-        : (state.remainingMs < state.totalMs ? "Paused" : (state.phase === "focus" ? `Round ${state.round}` : state.phase === "short" ? "Recharge" : "Long Rest"));
-    }
-    const dir = (state.phase === "flow" || state.overtime) ? "up" : "down";
-    setTimeNode(el.pomoTimeSans, el.pomoTimeDot, text, dir);
-    el.pomoStatusBadge.textContent = badge;
-    el.body.classList.toggle("is-overtime", state.overtime);
-    el.pomoProgressFill.style.transform = `scaleX(${progress.toFixed(4)})`;
-    if (state.mode === "pomodoro") {
-      updateMiniView(text, progress, badge);
-      syncGlyph(progress, badge, state.running);
-    }
-  }
-
-  function togglePomodoro() {
-    if (state.running) {
-      state.running = false; el.body.classList.remove("timer-running");
-      el.pomoStartLabel.textContent = "Resume";
-      sceneEngine.pulse(0.6, false);
-      if (state.overtime) { logCompletedSession(state.phase, (state.totalMs + state.elapsedMs) / 60000); state.overtime = false; state.elapsedMs = 0; }
-    } else {
-      state.running = true; state.lastTick = performance.now();
-      if (!state.sessionStartMs) state.sessionStartMs = Date.now();
-      el.body.classList.add("timer-running"); el.pomoStartLabel.textContent = "Pause";
-      sceneEngine.pulse(1.0, state.settings.theme === "nothing");
-    }
-    renderPomodoro(); updateMiniView();
-  }
-  function resetPomodoro() {
-    if (state.phase === "flow" && state.elapsedMs >= 60000) logCompletedSession("flow", state.elapsedMs / 60000);
-    setPhase(state.phase, true);
-  }
-  function extendPomodoro(m = 5) {
-    if (state.phase === "flow") return;
-    const addMs = m * 60 * 1000;
-    if (state.overtime) { state.overtime = false; state.elapsedMs = 0; state.remainingMs = addMs; state.totalMs = Math.max(state.totalMs, addMs); el.body.classList.remove("is-overtime"); }
-    else { state.remainingMs += addMs; state.totalMs += addMs; }
-    toast(`+${m}m added`); renderPomodoro();
-  }
-  function takeFlowBreak() {
-    const mins = state.elapsedMs / 60000;
-    if (mins >= 1) logCompletedSession("flow", mins);
-    const bm = Math.max(1, Math.min(45, Math.round(mins / 5) || 5));
-    state.running = false; state.phase = "short";
-    el.pomoSubDock.querySelectorAll(".phase-btn").forEach((b) => b.classList.toggle("active", b.dataset.phase === "short"));
-    el.pomoExtendBtn.hidden = false; el.pomoFlowBreakBtn.hidden = true;
-    state.overtime = false; state.elapsedMs = 0; state.totalMs = bm * 60000; state.remainingMs = state.totalMs;
-    el.body.classList.remove("timer-running", "is-overtime"); el.pomoStartLabel.textContent = "Start";
-    syncIndicators(); toast(`Earned ${bm}m break`); renderPomodoro();
-    if (state.settings.autoStart) togglePomodoro();
-  }
-  function onPhaseComplete() {
-    window.FocusAudio.playChime(state.settings.chime, state.settings.chimeVolume);
-    el.timerFrame.classList.remove("timer-complete-pulse"); void el.timerFrame.offsetWidth;
-    el.timerFrame.classList.add("timer-complete-pulse");
-    if (state.phase === "focus") {
-      logCompletedSession("pomodoro", state.totalMs / 60000);
-      if (state.settings.overtime && !state.settings.autoStart) {
-        state.overtime = true; state.elapsedMs = 0; el.pomoStartLabel.textContent = "End";
-        toast("Focus complete — counting overtime"); renderPomodoro(); return;
-      }
-      const nextIsLong = state.round >= state.settings.roundsBeforeLong;
-      state.round = nextIsLong ? 1 : state.round + 1;
-      renderRoundDots(); setPhase(nextIsLong ? "long" : "short", true);
-      toast(nextIsLong ? "Long break earned" : "Short break time");
-      if (state.settings.autoStart) togglePomodoro();
-    } else {
-      setPhase("focus", true); toast("Ready to focus");
-      if (state.settings.autoStart) togglePomodoro();
-    }
-  }
-  function logCompletedSession(mode, minutes) {
-    if (minutes < 0.5) return;
-    const entry = { mode, minutes: Math.round(minutes * 10) / 10, completed: true };
-    if (api()) api().log_session(entry).then((list) => { state.history = list || []; renderHistory(); }).catch(() => {});
-    else { state.history.push({ id: Date.now(), ts: new Date().toISOString(), date: new Date().toISOString().slice(0, 10), ...entry }); renderHistory(); }
-  }
-
-  function renderClock() {
-    const now = new Date();
-    let h = now.getHours(); const m = now.getMinutes(), s = now.getSeconds();
-    let ampm = "";
-    if (!state.settings.clock24h) { ampm = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; }
-    const text = state.settings.showSeconds ? `${pad2(h)}:${pad2(m)}:${pad2(s)}` : `${pad2(h)}:${pad2(m)}`;
-    setTimeNode(el.clockTimeSans, el.clockTimeDot, text, "up");
-    el.clockAmpm.textContent = ampm; el.clockAmpm.style.display = ampm ? "inline" : "none";
-    el.clockDate.textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }).toUpperCase();
-    const pct = (now.getHours() * 60 + m) / 1440;
-    el.clockProgressFill.style.transform = `scaleX(${pct.toFixed(4)})`;
-    el.dayProgressLabel.textContent = `DAY ${Math.round(pct * 100)}%`;
-    if (state.mode === "clock") {
-      updateMiniView(`${pad2(h)}:${pad2(m)}`, pct, ampm || "CLOCK");
-      syncGlyph(pct, ampm || "CLOCK", true);
-    }
-  }
-
-  function toggleStopwatch() {
-    if (state.swRunning) { state.swRunning = false; el.swStartLabel.textContent = "Resume"; el.body.classList.remove("timer-running"); sceneEngine.pulse(0.6); }
-    else { state.swRunning = true; state.swLastTick = performance.now(); el.swStartLabel.textContent = "Pause"; el.body.classList.add("timer-running"); sceneEngine.pulse(1.0, state.settings.theme === "nothing"); }
-    updateMiniView();
-  }
-  function resetStopwatch() {
-    state.swRunning = false; state.swElapsedMs = 0; state.laps = [];
-    el.swStartLabel.textContent = "Start"; el.lapsList.innerHTML = "";
-    el.body.classList.remove("timer-running"); renderStopwatch();
-  }
-  function addLap() {
-    if (state.swElapsedMs < 50) return;
-    state.laps.unshift(state.swElapsedMs);
-    sceneEngine.pulse(0.55);
-    const chip = document.createElement("span"); chip.className = "lap-chip";
-    chip.innerHTML = `<b>#${state.laps.length}</b>${fmtMSFloor(state.swElapsedMs)}.${pad2(Math.floor((state.swElapsedMs % 1000) / 10))}`;
-    el.lapsList.prepend(chip);
-  }
-  function renderStopwatch() {
-    const text = fmtMSFloor(state.swElapsedMs);
-    const pct = (state.swElapsedMs % 60000) / 60000;
-    setTimeNode(el.swTimeSans, el.swTimeDot, text, "up");
-    el.swMs.textContent = `.${pad2(Math.floor((state.swElapsedMs % 1000) / 10))}`;
-    el.swProgressFill.style.transform = `scaleX(${pct.toFixed(4)})`;
-    if (state.mode === "stopwatch") {
-      updateMiniView(text, pct, state.swRunning ? "RUNNING" : "STOPWATCH");
-      syncGlyph(pct, state.swRunning ? "RUNNING" : "STOPWATCH", state.swRunning);
-    }
-  }
-
-  function updateMiniView(timeText, progress, label) {
-    if (timeText !== undefined) el.miniTime.textContent = timeText;
-    if (label !== undefined) el.miniLabel.textContent = label.toUpperCase();
-    if (progress !== undefined) el.miniRingFill.style.strokeDashoffset = `${(100 * (1 - Math.max(0, Math.min(1, progress)))).toFixed(2)}`;
-    el.miniPlayIcon.innerHTML = (state.mode === "stopwatch" ? state.swRunning : state.running) ? ICON_PAUSE : ICON_PLAY;
-  }
-
-  /* Smooth rAF-synced timer loop (60fps silk progress line & Glyph ring!) */
-  let _lastTimerRaf = 0;
-  function timerLoop(now) {
-    requestAnimationFrame(timerLoop);
-    if (document.hidden || state.settings.motion === "still" && (now - _lastTimerRaf) < 200) return;
-    _lastTimerRaf = now;
-    if (state.running) {
-      const dt = Math.max(0, Math.min(now - state.lastTick, 250));
-      state.lastTick = now;
-      if (state.phase === "flow" || state.overtime) { state.elapsedMs += dt; renderPomodoro(); }
-      else {
-        state.remainingMs -= dt;
-        if (state.remainingMs <= 0) { state.remainingMs = 0; sceneEngine.pulse(1.3, true); onPhaseComplete(); }
-        else renderPomodoro();
-      }
-    }
-    if (state.swRunning) {
-      const dt = Math.max(0, Math.min(now - state.swLastTick, 250));
-      state.swLastTick = now;
-      state.swElapsedMs += dt; renderStopwatch();
-    }
-  }
-  requestAnimationFrame(timerLoop);
-  setInterval(renderClock, 500);
-
-  // --- Music Deck Sync ---
-  function syncEqIndicator() {
+  function syncPlayerDisplay() {
     const ambOn = window.FocusAudio.isAnyAmbientPlaying();
     const anyOn = ambOn || state.localPlaying || state.smtcPlaying;
     el.eqBars.classList.toggle("playing", anyOn);
-    el.deckStatusDot.classList.toggle("on", anyOn);
-    const barPlaying = state.musicTab === "local" ? state.localPlaying : state.musicTab === "system" ? state.smtcPlaying : ambOn;
-    $("mbPlayIcon").innerHTML = barPlaying ? ICON_PAUSE : ICON_PLAY;
-    $("mbMuteIcon").innerHTML = state.ambientMuted ? ICON_MUTE : ICON_VOL;
-    $("mbMute").classList.toggle("muted", state.ambientMuted);
-    let lbl = "Sound";
-    if (state.localPlaying && state.localTracks[state.localIdx]) lbl = state.localTracks[state.localIdx].name;
-    else if (state.smtcPlaying && $("sysTitle").textContent && $("sysTitle").textContent !== "No active media") lbl = $("sysTitle").textContent;
-    else if (ambOn) lbl = PRESET_LABELS[state.activePreset] || "Ambient";
-    el.musicPillLabel.textContent = lbl;
-    el.deckHeading.textContent = anyOn ? lbl : "Sound Deck";
+    $("pcMute").classList.toggle("muted", state.ambientMuted);
+    $("pcMuteIcon").innerHTML = state.ambientMuted ? ICON_MUTE : ICON_VOL;
+
+    let title = "Focus Sound", sub = "Ambient · Ready", playing = ambOn, art = "", cur = 0, dur = 0;
+    if (state.musicTab === "local" && state.localTracks[state.localIdx]) {
+      title = state.localTracks[state.localIdx].name;
+      sub = state.localPlaying ? "Local Library · Playing" : "Local Library";
+      playing = state.localPlaying;
+      cur = el.localAudio.currentTime || 0;
+      dur = el.localAudio.duration || 0;
+    } else if (state.musicTab === "system" && state.smtcTitle) {
+      title = state.smtcTitle;
+      sub = [state.smtcArtist, state.smtcAlbum].filter(Boolean).join(" — ") || "System Media";
+      playing = state.smtcPlaying;
+      art = state.smtcThumb;
+      cur = state.smtcPos;
+      dur = state.smtcDur;
+    } else if (ambOn) {
+      title = PRESET_LABELS[state.activePreset] || "Custom Mix";
+      sub = "FocusPane Ambient · Offline";
+      playing = !state.ambientMuted;
+    }
+
+    el.pcTitle.textContent = title;
+    el.pcSub.textContent = sub;
+    setMorphPlay(playing);
+    el.pcCurTime.textContent = fmtSec(cur);
+    el.pcRemTime.textContent = dur > 0 ? `-${fmtSec(Math.max(0, dur - cur))}` : "-0:00";
+    el.pcSeek.value = dur > 0 ? String(Math.min(100, (cur / dur) * 100)) : "0";
+
+    if (art) {
+      el.pcArtImg.src = art; el.pcArtImg.hidden = false; el.pcArtFallback.hidden = true;
+      el.pcBackdrop.style.backgroundImage = `url('${art}')`;
+    } else {
+      el.pcArtImg.hidden = true; el.pcArtFallback.hidden = false;
+      el.pcBackdrop.style.backgroundImage = "radial-gradient(circle at 30% 25%, rgba(215,25,33,0.45), transparent 60%), radial-gradient(circle at 75% 75%, rgba(67,56,202,0.42), transparent 65%)";
+    }
   }
 
   function setMusicTab(tab) {
     state.musicTab = tab;
     document.querySelectorAll(".m-tab").forEach((b) => b.classList.toggle("active", b.dataset.mtab === tab));
     document.querySelectorAll(".m-pane").forEach((p) => p.classList.toggle("active", p.dataset.mpane === tab));
-    if (tab === "system") refreshSMTC();
-    syncEqIndicator(); queueSave({ musicTab: tab });
+    if (tab === "system") refreshSMTC(true);
+    syncIndicators(); syncPlayerDisplay(); queueSave({ musicTab: tab });
   }
 
-  async function refreshSMTC() {
+  async function refreshSMTC(withSkel = false) {
     if (!api()) return;
+    if (withSkel) { $("sysSkel").hidden = false; $("sysReal").hidden = true; }
     try {
       const st = await api().media_status();
       if (st && st.hasSession) {
         $("sysAppBadge").textContent = (st.app || "MEDIA").toUpperCase();
         $("sysTitle").textContent = st.title || "Untitled Track";
         $("sysArtist").textContent = st.artist || "Active Media";
-        $("sysAlbum").textContent = st.album || "";
-        state.smtcPlaying = !!st.playing;
+        state.smtcTitle = st.title || ""; state.smtcArtist = st.artist || ""; state.smtcAlbum = st.album || "";
+        state.smtcPlaying = !!st.playing; state.smtcPos = Number(st.position || 0); state.smtcDur = Number(st.duration || 0);
+        state.smtcThumb = st.thumbnail || "";
       } else {
         $("sysAppBadge").textContent = "SYSTEM MEDIA";
         $("sysTitle").textContent = "No active media";
-        $("sysArtist").textContent = st && !st.available ? "Windows SMTC unavailable" : "Play Spotify, browser, or any app";
-        $("sysAlbum").textContent = ""; state.smtcPlaying = false;
+        $("sysArtist").textContent = "Play Spotify, browser, or any app";
+        state.smtcTitle = ""; state.smtcPlaying = false; state.smtcThumb = "";
       }
-      $("sysPlayIcon").innerHTML = state.smtcPlaying ? ICON_PAUSE : ICON_PLAY;
-      syncEqIndicator();
+      syncPlayerDisplay();
     } catch (_) {}
+    if (withSkel) setTimeout(() => { $("sysSkel").hidden = true; $("sysReal").hidden = false; }, 160);
   }
+
+  function applyPreset(presetId, silentToast = false) {
+    const applied = window.FocusAudio.applyPreset(presetId);
+    if (!applied) return;
+    state.activePreset = presetId === "silence" ? "" : presetId;
+    state.ambientMuted = false; window.FocusAudio.setMuted(false);
+    state.settings.ambient = applied;
+    document.querySelectorAll("[data-amb]").forEach((inp) => { inp.value = applied[inp.dataset.amb] ?? 0; });
+    document.querySelectorAll("[data-preset]").forEach((c) => c.classList.toggle("active", c.dataset.preset === presetId && presetId !== "silence"));
+    queueSave({ ambient: applied }); syncPlayerDisplay();
+    if (!silentToast && presetId !== "silence") toast(`Audio · ${PRESET_LABELS[presetId] || presetId}`);
+  }
+  function maybeAutoAudio() { if (state.settings.autoAudio) applyPreset(THEME_AUDIO_MAP[state.settings.theme] || "deep-brown", true); }
 
   function renderLocalTracks() {
     const list = $("localList"); list.innerHTML = "";
@@ -749,28 +687,164 @@
     state.localIdx = ((idx % state.localTracks.length) + state.localTracks.length) % state.localTracks.length;
     el.localAudio.src = state.localTracks[state.localIdx].url;
     el.localAudio.play().catch(() => {});
-    $("localNowTitle").textContent = state.localTracks[state.localIdx].name;
-    renderLocalTracks();
+    renderLocalTracks(); syncPlayerDisplay();
   }
-  function localNext() {
-    if (!state.localTracks.length) return;
-    if (state.localRepeat === "one") { el.localAudio.currentTime = 0; el.localAudio.play().catch(() => {}); return; }
-    if (state.localShuffle) { playLocalIndex(Math.floor(Math.random() * state.localTracks.length)); return; }
-    if (state.localIdx + 1 >= state.localTracks.length && state.localRepeat === "off") return;
-    playLocalIndex(state.localIdx + 1);
+
+  /* =============================================================
+   * TIMER / CLOCK / STOPWATCH
+   * ============================================================= */
+  function setMode(mode) {
+    state.mode = mode; el.body.dataset.mode = mode;
+    el.modeDock.querySelectorAll(".dock-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+    $(mode === "pomodoro" ? "viewPomodoro" : mode === "clock" ? "viewClock" : "viewStopwatch").classList.add("active");
+    syncIndicators(); updateMiniView();
   }
+  function phaseDurationMs(phase) {
+    if (phase === "short") return state.settings.shortBreakMin * 60 * 1000;
+    if (phase === "long") return state.settings.longBreakMin * 60 * 1000;
+    return state.settings.focusMin * 60 * 1000;
+  }
+  function setPhase(phase, resetTimer = true) {
+    state.phase = phase;
+    el.pomoSubDock.querySelectorAll(".phase-btn").forEach((b) => b.classList.toggle("active", b.dataset.phase === phase));
+    el.pomoExtendBtn.hidden = phase === "flow"; el.pomoFlowBreakBtn.hidden = phase !== "flow";
+    if (resetTimer) {
+      state.running = false; state.overtime = false; state.elapsedMs = 0; state.sessionStartMs = null;
+      state.totalMs = phaseDurationMs(phase); state.remainingMs = state.totalMs;
+      el.body.classList.remove("timer-running", "is-overtime");
+      setBtnLabel(el.pomoStartLabel, el.pomoStartLabelClone, "Start");
+    }
+    syncIndicators(); renderPomodoro();
+  }
+  function renderRoundDots() {
+    const total = Math.max(2, Math.min(12, state.settings.roundsBeforeLong || 4));
+    el.roundDots.innerHTML = Array.from({ length: total }, (_, k) => {
+      const i = k + 1;
+      return `<span class="round-dot${i < state.round ? " done" : i === state.round && state.phase === "focus" ? " current" : ""}"></span>`;
+    }).join("");
+  }
+  function renderPomodoro() {
+    let text = "", progress = 1, badge = "Ready";
+    if (state.phase === "flow") { text = fmtMSFloor(state.elapsedMs); progress = (state.elapsedMs % 60000) / 60000; badge = state.running ? "In Flow" : state.elapsedMs > 0 ? "Paused" : "Flow"; }
+    else if (state.overtime) { text = `+${fmtMSFloor(state.elapsedMs)}`; progress = 1; badge = "Overtime"; }
+    else {
+      text = fmtMS(state.remainingMs); progress = state.totalMs > 0 ? Math.max(0, Math.min(1, state.remainingMs / state.totalMs)) : 0;
+      badge = state.running ? (state.phase === "focus" ? "Focusing" : state.phase === "short" ? "Short Break" : "Long Break") : (state.remainingMs < state.totalMs ? "Paused" : state.phase === "focus" ? `Round ${state.round}` : "Rest");
+    }
+    setTimeNode(el.pomoTimeSans, el.pomoTimeDot, text, (state.phase === "flow" || state.overtime) ? "up" : "down");
+    el.pomoStatusBadge.textContent = badge; el.body.classList.toggle("is-overtime", state.overtime);
+    el.pomoProgressFill.style.transform = `scaleX(${progress.toFixed(4)})`;
+    if (state.mode === "pomodoro") { updateMiniView(text, progress, badge); syncGlyph(progress, badge, state.running); }
+  }
+  function togglePomodoro() {
+    if (state.running) {
+      state.running = false; el.body.classList.remove("timer-running"); setBtnLabel(el.pomoStartLabel, el.pomoStartLabelClone, "Resume");
+      sceneEngine.pulse(0.6);
+      if (state.overtime) { logCompletedSession(state.phase, (state.totalMs + state.elapsedMs) / 60000); state.overtime = false; state.elapsedMs = 0; }
+    } else {
+      state.running = true; state.lastTick = performance.now(); if (!state.sessionStartMs) state.sessionStartMs = Date.now();
+      el.body.classList.add("timer-running"); setBtnLabel(el.pomoStartLabel, el.pomoStartLabelClone, "Pause");
+      sceneEngine.pulse(1.0, true);
+    }
+    renderPomodoro(); updateMiniView();
+  }
+  function resetPomodoro() { if (state.phase === "flow" && state.elapsedMs >= 60000) logCompletedSession("flow", state.elapsedMs / 60000); setPhase(state.phase, true); }
+  function extendPomodoro(m = 5) {
+    if (state.phase === "flow") return;
+    if (state.overtime) { state.overtime = false; state.elapsedMs = 0; state.remainingMs = m * 60000; state.totalMs = Math.max(state.totalMs, m * 60000); }
+    else { state.remainingMs += m * 60000; state.totalMs += m * 60000; }
+    toast(`+${m}m added`); renderPomodoro();
+  }
+  function takeFlowBreak() {
+    const mins = state.elapsedMs / 60000; if (mins >= 1) logCompletedSession("flow", mins);
+    const bm = Math.max(1, Math.min(45, Math.round(mins / 5) || 5));
+    state.running = false; state.phase = "short";
+    el.pomoSubDock.querySelectorAll(".phase-btn").forEach((b) => b.classList.toggle("active", b.dataset.phase === "short"));
+    el.pomoExtendBtn.hidden = false; el.pomoFlowBreakBtn.hidden = true;
+    state.overtime = false; state.elapsedMs = 0; state.totalMs = bm * 60000; state.remainingMs = state.totalMs;
+    el.body.classList.remove("timer-running", "is-overtime"); setBtnLabel(el.pomoStartLabel, el.pomoStartLabelClone, "Start");
+    syncIndicators(); toast(`Earned ${bm}m break`); renderPomodoro();
+    if (state.settings.autoStart) togglePomodoro();
+  }
+  function onPhaseComplete() {
+    window.FocusAudio.playChime(state.settings.chime, state.settings.chimeVolume);
+    sceneEngine.pulse(1.35, true);
+    if (state.phase === "focus") {
+      logCompletedSession("pomodoro", state.totalMs / 60000);
+      if (state.settings.overtime && !state.settings.autoStart) { state.overtime = true; state.elapsedMs = 0; setBtnLabel(el.pomoStartLabel, el.pomoStartLabelClone, "End"); toast("Focus complete · overtime"); renderPomodoro(); return; }
+      const nl = state.round >= state.settings.roundsBeforeLong;
+      state.round = nl ? 1 : state.round + 1; renderRoundDots(); setPhase(nl ? "long" : "short", true);
+      toast(nl ? "Long break earned" : "Short break time"); if (state.settings.autoStart) togglePomodoro();
+    } else { setPhase("focus", true); toast("Ready to focus"); if (state.settings.autoStart) togglePomodoro(); }
+  }
+  function logCompletedSession(mode, minutes) {
+    if (minutes < 0.5) return;
+    const entry = { mode, minutes: Math.round(minutes * 10) / 10, completed: true };
+    if (api()) api().log_session(entry).then((list) => { state.history = list || []; renderHistory(); }).catch(() => {});
+  }
+  function renderClock() {
+    const now = new Date(); let h = now.getHours(); const m = now.getMinutes(), s = now.getSeconds();
+    let ampm = ""; if (!state.settings.clock24h) { ampm = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; }
+    const text = state.settings.showSeconds ? `${pad2(h)}:${pad2(m)}:${pad2(s)}` : `${pad2(h)}:${pad2(m)}`;
+    setTimeNode(el.clockTimeSans, el.clockTimeDot, text, "up");
+    el.clockAmpm.textContent = ampm; el.clockAmpm.style.display = ampm ? "inline" : "none";
+    el.clockDate.textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }).toUpperCase();
+    const pct = (now.getHours() * 60 + m) / 1440;
+    el.clockProgressFill.style.transform = `scaleX(${pct.toFixed(4)})`;
+    el.dayProgressLabel.textContent = `DAY ${Math.round(pct * 100)}%`;
+    if (state.mode === "clock") { updateMiniView(`${pad2(h)}:${pad2(m)}`, pct, ampm || "CLOCK"); syncGlyph(pct, ampm || "CLOCK", true); }
+  }
+  function toggleStopwatch() {
+    if (state.swRunning) { state.swRunning = false; setBtnLabel(el.swStartLabel, el.swStartLabelClone, "Resume"); el.body.classList.remove("timer-running"); sceneEngine.pulse(0.6); }
+    else { state.swRunning = true; state.swLastTick = performance.now(); setBtnLabel(el.swStartLabel, el.swStartLabelClone, "Pause"); el.body.classList.add("timer-running"); sceneEngine.pulse(1.0, true); }
+    updateMiniView();
+  }
+  function resetStopwatch() { state.swRunning = false; state.swElapsedMs = 0; state.laps = []; setBtnLabel(el.swStartLabel, el.swStartLabelClone, "Start"); el.lapsList.innerHTML = ""; el.body.classList.remove("timer-running"); renderStopwatch(); }
+  function addLap() {
+    if (state.swElapsedMs < 50) return; state.laps.unshift(state.swElapsedMs); sceneEngine.pulse(0.55);
+    const chip = document.createElement("span"); chip.className = "lap-chip";
+    chip.innerHTML = `<b>#${state.laps.length}</b>${fmtMSFloor(state.swElapsedMs)}.${pad2(Math.floor((state.swElapsedMs % 1000) / 10))}`;
+    el.lapsList.prepend(chip);
+  }
+  function renderStopwatch() {
+    const text = fmtMSFloor(state.swElapsedMs), pct = (state.swElapsedMs % 60000) / 60000;
+    setTimeNode(el.swTimeSans, el.swTimeDot, text, "up");
+    el.swMs.textContent = `.${pad2(Math.floor((state.swElapsedMs % 1000) / 10))}`;
+    el.swProgressFill.style.transform = `scaleX(${pct.toFixed(4)})`;
+    if (state.mode === "stopwatch") { updateMiniView(text, pct, state.swRunning ? "RUNNING" : "STOPWATCH"); syncGlyph(pct, state.swRunning ? "RUNNING" : "STOPWATCH", state.swRunning); }
+  }
+  function updateMiniView(t, p, l) {
+    if (t !== undefined) el.miniTime.textContent = t;
+    if (l !== undefined) el.miniLabel.textContent = l.toUpperCase();
+    if (p !== undefined) el.miniRingFill.style.strokeDashoffset = `${(100 * (1 - Math.max(0, Math.min(1, p)))).toFixed(2)}`;
+    el.miniPlayIcon.innerHTML = (state.mode === "stopwatch" ? state.swRunning : state.running) ? ICON_PAUSE_MINI : ICON_PLAY_MINI;
+  }
+
+  let _lastTimerRaf = 0;
+  function timerLoop(now) {
+    requestAnimationFrame(timerLoop);
+    if (document.hidden || (state.settings.motion === "still" && now - _lastTimerRaf < 200)) return;
+    _lastTimerRaf = now;
+    if (state.running) {
+      const dt = Math.max(0, Math.min(now - state.lastTick, 250)); state.lastTick = now;
+      if (state.phase === "flow" || state.overtime) { state.elapsedMs += dt; renderPomodoro(); }
+      else { state.remainingMs -= dt; if (state.remainingMs <= 0) { state.remainingMs = 0; onPhaseComplete(); } else renderPomodoro(); }
+    }
+    if (state.swRunning) { const dt = Math.max(0, Math.min(now - state.swLastTick, 250)); state.swLastTick = now; state.swElapsedMs += dt; renderStopwatch(); }
+  }
+  requestAnimationFrame(timerLoop);
+  setInterval(renderClock, 500);
 
   function renderHistory() {
     const today = new Date().toISOString().slice(0, 10), list = state.history || [];
-    const todayItems = list.filter((e) => e.date === today);
-    $("statTodayCount").textContent = String(todayItems.length);
-    $("statTodayMin").textContent = `${Math.round(todayItems.reduce((a, e) => a + Number(e.minutes || 0), 0))}m`;
-    const days = [];
-    for (let d = 6; d >= 0; d--) {
-      const dt = new Date(); dt.setDate(dt.getDate() - d);
-      const key = dt.toISOString().slice(0, 10);
-      days.push({ lbl: dt.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 1), mins: list.filter((e) => e.date === key).reduce((a, e) => a + Number(e.minutes || 0), 0) });
-    }
+    const ti = list.filter((e) => e.date === today);
+    $("statTodayCount").textContent = String(ti.length);
+    $("statTodayMin").textContent = `${Math.round(ti.reduce((a, e) => a + Number(e.minutes || 0), 0))}m`;
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const dt = new Date(); dt.setDate(dt.getDate() - (6 - i)); const key = dt.toISOString().slice(0, 10);
+      return { lbl: dt.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 1), mins: list.filter((e) => e.date === key).reduce((a, e) => a + Number(e.minutes || 0), 0) };
+    });
     const maxM = Math.max(30, ...days.map((d) => d.mins));
     $("histChart").innerHTML = days.map((d, i) => {
       const x = 14 + i * 38, h = Math.max(4, (d.mins / maxM) * 46), y = 54 - h;
@@ -784,15 +858,27 @@
     });
   }
 
-  // --- Hover-Reveal Chrome (Calm Zen Auto-Hide!) ---
   function wakeChrome() {
-    el.body.classList.remove("chrome-idle");
-    clearTimeout(state.idleTimer);
-    if (state.settings.hoverReveal && !state.drawerOpen && !state.musicExpanded && !state.isMini) {
-      state.idleTimer = setTimeout(() => el.body.classList.add("chrome-idle"), state.isFullscreen ? 2600 : 5200);
+    el.body.classList.remove("chrome-idle"); clearTimeout(state.idleTimer);
+    if (state.settings.hoverReveal && !state.drawerOpen && state.musicPanel === "none" && !state.isMini) {
+      state.idleTimer = setTimeout(() => el.body.classList.add("chrome-idle"), state.isFullscreen ? 2600 : 5600);
     }
   }
-  ["pointermove","pointerdown","keydown"].forEach((ev) => window.addEventListener(ev, wakeChrome, { passive: true }));
+  ["pointermove", "pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, wakeChrome, { passive: true }));
+
+  function setSettingsTab(tab) {
+    state.settingsTab = tab;
+    const titles = { appearance: "Themes", typography: "Typography", audio: "Audio & Chimes", timer: "Timer & Window", history: "Offline History" };
+    $("smTitle").textContent = titles[tab] || "Settings";
+    document.querySelectorAll(".sm-nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.stab === tab));
+    document.querySelectorAll(".sm-pane").forEach((p) => p.classList.toggle("active", p.dataset.spane === tab));
+    $("smPreviewWrap").style.display = (tab === "appearance" || tab === "typography") ? "flex" : "none";
+    el.smBody.scrollTop = 0; el.smScrollShade.classList.remove("on");
+    if (tab === "history") renderHistory();
+    updateSettingsPreview(); syncIndicators();
+  }
+  function openDrawer(tab) { state.drawerOpen = true; el.body.classList.remove("chrome-idle"); el.drawerBackdrop.hidden = false; el.drawer.classList.add("open"); el.drawer.setAttribute("aria-hidden", "false"); setSettingsTab(tab || state.settingsTab); }
+  function closeDrawer() { state.drawerOpen = false; el.drawer.classList.remove("open"); el.drawer.setAttribute("aria-hidden", "true"); setTimeout(() => { if (!state.drawerOpen) el.drawerBackdrop.hidden = true; }, 220); wakeChrome(); }
 
   async function toggleMini() {
     if (!api()) { state.isMini = !state.isMini; el.body.classList.toggle("mini-mode", state.isMini); updateMiniView(); return; }
@@ -801,40 +887,23 @@
       state.isMini = !!res.isMini; state.isFullscreen = !!res.isFullscreen;
       el.body.classList.toggle("mini-mode", state.isMini);
       if (state.isMini) closeDrawer();
-      updateMiniView();
-      if (!state.isMini) syncIndicators();
+      updateMiniView(); if (!state.isMini) syncIndicators();
     } catch (_) { toast("Mini window unavailable"); }
   }
   async function toggleFullscreen() {
-    if (!api()) {
-      state.isFullscreen = !state.isFullscreen;
-      if (state.isFullscreen) document.documentElement.requestFullscreen?.().catch(() => {});
-      else document.exitFullscreen?.().catch(() => {});
-      wakeChrome(); return;
-    }
+    if (!api()) { state.isFullscreen = !state.isFullscreen; wakeChrome(); return; }
     state.isFullscreen = !!(await api().toggle_fullscreen()); wakeChrome(); syncIndicators();
   }
-  function openDrawer(tab) {
-    state.drawerOpen = true; el.body.classList.remove("chrome-idle");
-    el.drawerBackdrop.hidden = false; el.drawer.classList.add("open"); el.drawer.setAttribute("aria-hidden", "false");
-    setSettingsTab(tab || state.settingsTab);
-  }
-  function closeDrawer() {
-    state.drawerOpen = false; el.drawer.classList.remove("open"); el.drawer.setAttribute("aria-hidden", "true");
-    setTimeout(() => { if (!state.drawerOpen) el.drawerBackdrop.hidden = true; }, 220);
-    wakeChrome();
-  }
   function cycleTheme() {
-    const next = THEMES[(THEMES.indexOf(state.settings.theme) + 1) % THEMES.length];
-    queueSave({ theme: next });
-    if (next === "aura" && !["aurora","matcha","peach","nordic","velvet"].includes(state.settings.scene)) queueSave({ scene: "aurora" });
-    if (next === "zen" && !["zen-paper","zen-graphite","zen-oled"].includes(state.settings.scene)) queueSave({ scene: "zen-graphite" });
-    applySettings(); maybeAutoAudio();
-    toast(THEME_LABELS[next]);
+    const ids = allThemeIds();
+    const next = ids[(ids.indexOf(state.settings.theme) + 1) % ids.length];
+    queueSave({ theme: next }); applySettings(); maybeAutoAudio();
+    const pk = getPackItem(next);
+    toast(next === "nothing" ? "Nothing OS" : next === "apple" ? "Apple StandBy" : (pk ? pk.title : "Theme"));
   }
 
   window.__focusPaneHotkey = (action) => {
-    if (action === "toggle") { if (state.mode === "stopwatch") toggleStopwatch(); else if (state.mode === "pomodoro") togglePomodoro(); }
+    if (action === "toggle") state.mode === "stopwatch" ? toggleStopwatch() : state.mode === "pomodoro" && togglePomodoro();
     else if (action === "mini") toggleMini();
     else if (action === "fullscreen") toggleFullscreen();
   };
@@ -845,11 +914,10 @@
     el.pomoStartBtn.addEventListener("click", togglePomodoro);
     el.pomoExtendBtn.addEventListener("click", () => extendPomodoro(5));
     el.pomoFlowBreakBtn.addEventListener("click", takeFlowBreak);
-    el.pomoResetBtn.addEventListener("click", resetPomodoro);
+    $("pomoResetBtn").addEventListener("click", resetPomodoro);
     $("swStartBtn").addEventListener("click", toggleStopwatch);
     $("swLapBtn").addEventListener("click", addLap);
     $("swResetBtn").addEventListener("click", resetStopwatch);
-
     $("btnThemeQuick").addEventListener("click", cycleTheme);
     $("btnMini").addEventListener("click", toggleMini);
     $("btnFullscreen").addEventListener("click", toggleFullscreen);
@@ -860,19 +928,55 @@
     $("btnWinClose").addEventListener("click", () => api()?.close_app());
     document.querySelectorAll(".sm-nav-btn").forEach((b) => b.addEventListener("click", () => setSettingsTab(b.dataset.stab)));
 
-    // Quick bottom theme dots
-    document.querySelectorAll(".td-btn").forEach((b) => b.addEventListener("click", () => {
-      const t = b.dataset.qtheme;
-      const patch = { theme: t };
-      if (t === "aura" && !["aurora","matcha","peach","nordic","velvet"].includes(state.settings.scene)) patch.scene = "aurora";
-      if (t === "zen" && !["zen-paper","zen-graphite","zen-oled"].includes(state.settings.scene)) patch.scene = "zen-graphite";
-      queueSave(patch); applySettings(); maybeAutoAudio();
-    }));
-
-    // Mini window controls
-    $("miniPlayBtn").addEventListener("click", () => {
-      if (state.mode === "stopwatch") toggleStopwatch(); else if (state.mode === "pomodoro") togglePomodoro(); else setMode("pomodoro");
+    // Music player Compact ↔ Expanded morph + transport
+    $("pcToggleExpand").addEventListener("click", () => setPlayerView(state.musicView === "compact" ? "expanded" : "compact"));
+    $("pcClosePanel").addEventListener("click", () => { state.musicPanel = "none"; el.playerCard.dataset.panel = "none"; el.pcClosePanel.hidden = true; });
+    $("pcMore").addEventListener("click", () => setPlayerPanel(state.musicTab));
+    $("pcAmbientBtn").addEventListener("click", () => setPlayerPanel("ambient"));
+    $("pcQueueBtn").addEventListener("click", () => setPlayerPanel("local"));
+    $("pcPlay").addEventListener("click", () => {
+      if (state.musicTab === "local") {
+        if (!state.localTracks.length) $("btnPickFolder").click();
+        else if (state.localIdx < 0) playLocalIndex(0);
+        else el.localAudio.paused ? el.localAudio.play().catch(() => {}) : el.localAudio.pause();
+      } else if (state.musicTab === "system") {
+        api()?.media_control("toggle").then(() => refreshSMTC(false));
+      } else {
+        if (!window.FocusAudio.isAnyAmbientPlaying()) applyPreset("rainy-study");
+        else { state.ambientMuted = !state.ambientMuted; window.FocusAudio.setMuted(state.ambientMuted); syncPlayerDisplay(); }
+      }
     });
+    $("pcPrev").addEventListener("click", () => state.musicTab === "local" ? playLocalIndex(state.localIdx - 1) : api()?.media_control("prev").then(() => refreshSMTC(false)));
+    $("pcNext").addEventListener("click", () => state.musicTab === "local" ? playLocalIndex(state.localIdx + 1) : api()?.media_control("next").then(() => refreshSMTC(false)));
+    $("pcMute").addEventListener("click", () => {
+      state.ambientMuted = !state.ambientMuted; window.FocusAudio.setMuted(state.ambientMuted); el.localAudio.muted = state.ambientMuted; syncPlayerDisplay();
+    });
+    el.pcSeek.addEventListener("input", (e) => {
+      if (state.musicTab === "local" && el.localAudio.duration) el.localAudio.currentTime = (Number(e.target.value) / 100) * el.localAudio.duration;
+    });
+    document.querySelectorAll(".m-tab").forEach((b) => b.addEventListener("click", () => setMusicTab(b.dataset.mtab)));
+    document.querySelectorAll("[data-preset]").forEach((btn) => btn.addEventListener("click", () => applyPreset(btn.dataset.preset, btn.dataset.preset === "silence")));
+    document.querySelectorAll("[data-amb]").forEach((inp) => inp.addEventListener("input", () => {
+      const k = inp.dataset.amb, v = Number(inp.value);
+      state.settings.ambient[k] = v; window.FocusAudio.setLevel(k, v); state.activePreset = "";
+      syncPlayerDisplay(); queueSave({ ambient: { ...state.settings.ambient } });
+    }));
+    $("sysRefresh").addEventListener("click", () => refreshSMTC(true));
+    setInterval(() => { if (!document.hidden && !state.isMini && (state.musicTab === "system" || state.smtcPlaying)) refreshSMTC(false); }, 3200);
+
+    $("btnPickFolder").addEventListener("click", async () => {
+      if (!api()) return;
+      const res = await api().pick_music_folder();
+      if (res?.tracks) { state.settings.localFolder = res.folder || ""; state.localTracks = res.tracks; state.localIdx = res.tracks.length ? 0 : -1; renderLocalTracks(); if (res.tracks.length) toast(`Loaded ${res.tracks.length} tracks`); }
+    });
+    $("localSearch").addEventListener("input", (e) => { state.localFilter = e.target.value; renderLocalTracks(); });
+    el.localAudio.addEventListener("play", () => { state.localPlaying = true; syncPlayerDisplay(); });
+    el.localAudio.addEventListener("pause", () => { state.localPlaying = false; syncPlayerDisplay(); });
+    el.localAudio.addEventListener("timeupdate", () => syncPlayerDisplay());
+    el.localAudio.addEventListener("ended", () => playLocalIndex(state.localIdx + 1));
+
+    // Mini controls
+    $("miniPlayBtn").addEventListener("click", () => state.mode === "stopwatch" ? toggleStopwatch() : state.mode === "pomodoro" ? togglePomodoro() : setMode("pomodoro"));
     $("miniResetBtn").addEventListener("click", () => state.mode === "stopwatch" ? resetStopwatch() : resetPomodoro());
     $("miniExpandBtn").addEventListener("click", toggleMini);
     $("miniOpacityBtn").addEventListener("click", () => {
@@ -881,106 +985,50 @@
       state.settings.miniOpacity = next; $("miniOpRange").value = next; api()?.set_mini_opacity(next);
     });
 
-    // Music bar
-    $("mbPlay").addEventListener("click", () => {
-      if (state.musicTab === "local") $("locPlay").click();
-      else if (state.musicTab === "system") $("sysPlay").click();
-      else {
-        if (!window.FocusAudio.isAnyAmbientPlaying()) applyPreset(THEME_AUDIO_MAP[state.settings.theme] || "rainy-study");
-        else { state.ambientMuted = !state.ambientMuted; window.FocusAudio.setMuted(state.ambientMuted); syncEqIndicator(); }
-      }
-    });
-    $("mbPrev").addEventListener("click", () => state.musicTab === "local" ? $("locPrev").click() : $("sysPrev").click());
-    $("mbNext").addEventListener("click", () => state.musicTab === "local" ? $("locNext").click() : $("sysNext").click());
-    $("mbMute").addEventListener("click", () => {
-      state.ambientMuted = !state.ambientMuted;
-      window.FocusAudio.setMuted(state.ambientMuted); el.localAudio.muted = state.ambientMuted; syncEqIndicator();
-    });
-    document.querySelectorAll(".m-tab").forEach((b) => b.addEventListener("click", () => setMusicTab(b.dataset.mtab)));
-    document.querySelectorAll("[data-preset]").forEach((btn) => btn.addEventListener("click", () => applyPreset(btn.dataset.preset, btn.dataset.preset === "silence")));
-    document.querySelectorAll("[data-amb]").forEach((inp) => inp.addEventListener("input", () => {
-      const k = inp.dataset.amb, v = Number(inp.value);
-      state.settings.ambient[k] = v; window.FocusAudio.setLevel(k, v);
-      state.activePreset = ""; syncEqIndicator(); queueSave({ ambient: { ...state.settings.ambient } });
-    }));
-
-    // SMTC
-    $("sysPlay").addEventListener("click", () => api()?.media_control("toggle").then(refreshSMTC));
-    $("sysNext").addEventListener("click", () => api()?.media_control("next").then(refreshSMTC));
-    $("sysPrev").addEventListener("click", () => api()?.media_control("prev").then(refreshSMTC));
-    $("sysRefresh").addEventListener("click", refreshSMTC);
-    setInterval(() => { if (!document.hidden && !state.isMini && (state.musicExpanded || state.smtcPlaying)) refreshSMTC(); }, 2800);
-
-    // Local Library
-    $("btnPickFolder").addEventListener("click", async () => {
-      if (!api()) return;
-      const res = await api().pick_music_folder();
-      if (res && res.tracks) {
-        state.settings.localFolder = res.folder || ""; state.localTracks = res.tracks; state.localIdx = res.tracks.length ? 0 : -1;
-        renderLocalTracks(); if (res.tracks.length) toast(`Loaded ${res.tracks.length} tracks`);
-      }
-    });
-    $("localSearch").addEventListener("input", (e) => { state.localFilter = e.target.value; renderLocalTracks(); });
-    $("locPlay").addEventListener("click", () => {
-      if (!state.localTracks.length) { $("btnPickFolder").click(); return; }
-      if (state.localIdx < 0) playLocalIndex(0); else if (el.localAudio.paused) el.localAudio.play().catch(() => {}); else el.localAudio.pause();
-    });
-    $("locNext").addEventListener("click", localNext);
-    $("locPrev").addEventListener("click", () => playLocalIndex(state.localIdx - 1));
-    $("locShuffle").addEventListener("click", (e) => { state.localShuffle = !state.localShuffle; e.currentTarget.classList.toggle("active", state.localShuffle); });
-    $("locRepeat").addEventListener("click", (e) => {
-      const order = ["off", "all", "one"];
-      state.localRepeat = order[(order.indexOf(state.localRepeat) + 1) % order.length];
-      e.currentTarget.classList.toggle("active", state.localRepeat !== "off"); toast(`Repeat: ${state.localRepeat}`);
-    });
-    $("localVol").addEventListener("input", (e) => { const v = Number(e.target.value); el.localAudio.volume = v; queueSave({ localVolume: v }); });
-    $("localSeek").addEventListener("input", (e) => { if (el.localAudio.duration) el.localAudio.currentTime = (Number(e.target.value) / 100) * el.localAudio.duration; });
-    el.localAudio.addEventListener("play", () => { state.localPlaying = true; $("locPlayIcon").innerHTML = ICON_PAUSE; syncEqIndicator(); });
-    el.localAudio.addEventListener("pause", () => { state.localPlaying = false; $("locPlayIcon").innerHTML = ICON_PLAY; syncEqIndicator(); });
-    el.localAudio.addEventListener("timeupdate", () => {
-      $("locCurTime").textContent = fmtSec(el.localAudio.currentTime); $("locDurTime").textContent = fmtSec(el.localAudio.duration);
-      if (el.localAudio.duration) $("localSeek").value = (el.localAudio.currentTime / el.localAudio.duration) * 100;
-    });
-    el.localAudio.addEventListener("ended", localNext);
-
     // Settings Controls
-    document.querySelectorAll(".theme-pro-card").forEach((b) => b.addEventListener("click", () => {
-      const t = b.dataset.theme;
-      const patch = { theme: t };
-      if (t === "aura" && !["aurora","matcha","peach","nordic","velvet"].includes(state.settings.scene)) patch.scene = "aurora";
-      if (t === "zen" && !["zen-paper","zen-graphite","zen-oled"].includes(state.settings.scene)) patch.scene = "zen-graphite";
-      queueSave(patch); applySettings(); maybeAutoAudio();
-    }));
+    document.querySelectorAll(".theme-orig-grid .theme-pro-card").forEach((b) => b.addEventListener("click", () => { queueSave({ theme: b.dataset.theme }); applySettings(); maybeAutoAudio(); }));
     document.querySelectorAll(".v-pill").forEach((b) => b.addEventListener("click", () => { queueSave({ scene: b.dataset.scene }); applySettings(); }));
+    $("btnImportPack").addEventListener("click", async () => {
+      if (!api()) return;
+      toast("Importing wallpaper pack...");
+      const res = await api().import_wallpaper_pack();
+      if (res?.items?.length) { state.wallpaperPack = res.items; renderPackUI(); toast(`Imported ${res.items.length} wallpapers`); }
+    });
     $("btnCustomWallpaper").addEventListener("click", async () => {
       if (!api()) return;
       const res = await api().pick_wallpaper();
-      if (res && res.url) { state.customWallpaperUrl = res.url; queueSave({ theme: "custom", scene: "custom", customWallpaper: res.path }); applySettings(); maybeAutoAudio(); }
+      if (res?.url) { state.customWallpaperUrl = res.url; queueSave({ theme: "custom", customWallpaper: res.path }); applySettings(); }
     });
-    $("customOverlaySelect").addEventListener("change", (e) => { queueSave({ customOverlay: e.target.value }); applySettings(); });
     document.querySelectorAll(".fp-card").forEach((b) => b.addEventListener("click", () => { queueSave({ fontStyle: b.dataset.font }); applySettings(); }));
     $("digitScaleRange").addEventListener("input", (e) => { queueSave({ digitScale: Number(e.target.value) }); applySettings(); });
     document.querySelectorAll(".swatch").forEach((b) => b.addEventListener("click", () => { queueSave({ accent: b.dataset.accent }); applySettings(); }));
     $("accentPicker").addEventListener("input", (e) => { queueSave({ accent: e.target.value }); applySettings(); });
     document.querySelectorAll("#motionSeg button").forEach((b) => b.addEventListener("click", () => { queueSave({ motion: b.dataset.motion }); applySettings(); }));
 
-    [["inFocus","focusMin",1,180],["inShort","shortBreakMin",1,60],["inLong","longBreakMin",1,90],["inRounds","roundsBeforeLong",2,12]]
+    // Gentle Error Shake on invalid timer numbers!
+    [["inFocus", "focusMin", 1, 180], ["inShort", "shortBreakMin", 1, 60], ["inLong", "longBreakMin", 1, 90], ["inRounds", "roundsBeforeLong", 2, 12]]
       .forEach(([id, key, min, max]) => $(id).addEventListener("change", (e) => {
-        const val = Math.max(min, Math.min(max, Math.round(Number(e.target.value) || min)));
+        const raw = Number(e.target.value);
+        if (!isFinite(raw) || raw < min || raw > max) {
+          e.target.classList.remove("is-error"); void e.target.offsetWidth; e.target.classList.add("is-error");
+          setTimeout(() => e.target.classList.remove("is-error"), 440);
+          toast(`Enter ${min}–${max}`);
+          e.target.value = state.settings[key];
+          return;
+        }
+        const val = Math.round(raw);
         e.target.value = val; queueSave({ [key]: val });
         if (!state.running && state.mode === "pomodoro") setPhase(state.phase, true); renderRoundDots();
       }));
 
-    [["swCursorFx","cursorFx"],["swHoverReveal","hoverReveal"],["swAutoAudio","autoAudio"],["swOvertime","overtime"],["swAutoStart","autoStart"],["sw24h","clock24h"],["swSeconds","showSeconds"],["swHotkeys","globalHotkeys"]]
+    [["swCursorFx", "cursorFx"], ["swHoverReveal", "hoverReveal"], ["swAutoAudio", "autoAudio"], ["swOvertime", "overtime"], ["swAutoStart", "autoStart"], ["sw24h", "clock24h"], ["swSeconds", "showSeconds"], ["swHotkeys", "globalHotkeys"]]
       .forEach(([id, key]) => $(id).addEventListener("click", () => { queueSave({ [key]: !state.settings[key] }); applySettings(); }));
 
     $("chimeSelect").addEventListener("change", (e) => queueSave({ chime: e.target.value }));
     $("btnTestChime").addEventListener("click", () => window.FocusAudio.playChime(state.settings.chime, state.settings.chimeVolume));
     $("chimeVolRange").addEventListener("input", (e) => queueSave({ chimeVolume: Number(e.target.value) }));
     $("miniOpRange").addEventListener("input", (e) => { const v = Number(e.target.value); state.settings.miniOpacity = v; api()?.set_mini_opacity(v); });
-    document.querySelectorAll("#cornerSeg button").forEach((b) => b.addEventListener("click", () => {
-      queueSave({ miniCorner: b.dataset.corner }); api()?.snap_mini_corner(b.dataset.corner); applySettings();
-    }));
+    document.querySelectorAll("#cornerSeg button").forEach((b) => b.addEventListener("click", () => { queueSave({ miniCorner: b.dataset.corner }); api()?.snap_mini_corner(b.dataset.corner); applySettings(); }));
     $("btnClearHistory").addEventListener("click", () => { state.history = []; api()?.clear_history(); renderHistory(); toast("History cleared"); });
 
     window.addEventListener("keydown", (e) => {
@@ -995,7 +1043,8 @@
       else if (e.key === "1") setMode("pomodoro"); else if (e.key === "2") setMode("clock"); else if (e.key === "3") setMode("stopwatch");
       else if (e.key === "Escape") {
         if (state.drawerOpen) closeDrawer();
-        else if (state.musicExpanded) { state.musicPinned = false; el.btnPinMusic.classList.remove("pinned"); setMusicExpanded(false); }
+        else if (state.musicPanel !== "none") { state.musicPanel = "none"; el.playerCard.dataset.panel = "none"; el.pcClosePanel.hidden = true; }
+        else if (state.musicView === "expanded") setPlayerView("compact");
         else if (state.isFullscreen) toggleFullscreen();
       }
     });
@@ -1003,28 +1052,28 @@
   }
 
   async function init() {
-    initCursorEffects();
-    initHoverMusic();
+    initCursorAndSprings();
+    initInterruptibleDrawer();
     bindEvents();
 
     if (api()) {
       try {
         const data = await api().get_initial_state();
-        if (data && data.settings) {
+        if (data?.settings) {
           state.settings = Object.assign(state.settings, data.settings);
           state.history = data.history || [];
           state.localTracks = data.localTracks || [];
+          state.wallpaperPack = data.wallpaperPack || [];
           state.musicTab = state.settings.musicTab || "ambient";
           state.customWallpaperUrl = data.customWallpaperUrl || "";
         }
       } catch (_) {}
     }
 
-    // Migrate old removed car/v1 theme names cleanly to Aura
-    if (!THEMES.includes(state.settings.theme) && state.settings.theme !== "custom") {
-      state.settings.theme = "aura";
-      state.settings.scene = "aurora";
-    }
+    // Migrate old themes cleanly to Nothing OS (original!)
+    const valid = state.settings.theme === "nothing" || state.settings.theme === "apple" || state.settings.theme === "custom" || !!getPackItem(state.settings.theme);
+    if (!valid) { state.settings.theme = "nothing"; state.settings.scene = "midnight"; }
+    if (state.settings.theme === "apple" && !APPLE_SCENES.includes(state.settings.scene)) state.settings.scene = "midnight";
 
     state.totalMs = phaseDurationMs(state.phase);
     state.remainingMs = state.totalMs;
@@ -1034,6 +1083,7 @@
       if (hp.get("theme")) state.settings.theme = hp.get("theme");
       if (hp.get("scene")) state.settings.scene = hp.get("scene");
       if (hp.get("font")) state.settings.fontStyle = hp.get("font");
+      if (hp.get("player")) setPlayerView(hp.get("player"));
       if (hp.get("settings")) openDrawer(hp.get("settings"));
     }
 
@@ -1041,6 +1091,7 @@
     setMusicTab(state.musicTab);
     renderLocalTracks();
     renderHistory();
+    syncPlayerDisplay();
     wakeChrome();
     setTimeout(syncIndicators, 120);
   }
