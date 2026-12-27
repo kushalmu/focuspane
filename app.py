@@ -2,11 +2,14 @@
 FocusPane — Lightweight Offline Desktop Study Timer
 Uses Windows 11's built-in Edge WebView2 via pywebview (zero Electron bloat).
 Supports:
-  - Normal, True Full-Screen, and Floating Always-on-Top Mini Window
-  - Win32 DWM rounded corners & window opacity control
+  - Normal frameless rounded window, True Full-Screen, and crash-proof
+    UI-thread-marshaled Always-on-Top Floating Mini Window
+  - Win32 DWM rounded corners, dark frame, and native Form Opacity
+  - Custom app icon embedded on window & executable
   - Global hotkeys (Ctrl+Alt+Space, Ctrl+Alt+M, Ctrl+Alt+F) via RegisterHotKey
   - Windows System Media Transport Controls (SMTC) via winrt
-  - Local offline audio folder playback via loopback HTTP server (Range support)
+  - Local offline audio folder playback & custom wallpaper serving via
+    strictly-whitelisted 127.0.0.1 loopback server (with HTTP Range support)
   - Offline JSON persistence for settings, theme, window bounds, and history
 """
 
@@ -18,7 +21,6 @@ from ctypes import wintypes
 import http.server
 import json
 import mimetypes
-import os
 from pathlib import Path
 import re
 import socketserver
@@ -30,23 +32,50 @@ import webbrowser
 
 import webview
 
-# --- Paths ---
-BASE_DIR = Path(__file__).resolve().parent
-UI_DIR = BASE_DIR / "ui"
-DATA_DIR = BASE_DIR / "data"
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+# --- PyInstaller-aware paths ---
+def _resource_root() -> Path:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS)  # type: ignore[attr-defined]
+    return Path(__file__).resolve().parent
+
+
+def _data_root() -> Path:
+    if getattr(sys, "frozen", False):
+        # Store user data beside the executable (portable & easy to find)
+        base = Path(sys.executable).resolve().parent / "data"
+        try:
+            base.mkdir(parents=True, exist_ok=True)
+            probe = base / ".write_test"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink(missing_ok=True)
+            return base
+        except Exception:
+            fallback = Path.home() / "AppData" / "Local" / "FocusPane" / "data"
+            fallback.mkdir(parents=True, exist_ok=True)
+            return fallback
+    d = Path(__file__).resolve().parent / "data"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+RESOURCE_DIR = _resource_root()
+UI_DIR = RESOURCE_DIR / "ui"
+ASSETS_DIR = RESOURCE_DIR / "assets"
+ICON_PATH = ASSETS_DIR / "focuspane.ico"
+DATA_DIR = _data_root()
 STATE_FILE = DATA_DIR / "state.json"
 WEBVIEW_DATA_DIR = DATA_DIR / "webview"
 WEBVIEW_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 AUDIO_EXTS = {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".opus"}
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
-# Ensure common audio MIME types are registered
 mimetypes.add_type("audio/flac", ".flac")
 mimetypes.add_type("audio/ogg", ".ogg")
 mimetypes.add_type("audio/mp4", ".m4a")
 mimetypes.add_type("audio/aac", ".aac")
 mimetypes.add_type("audio/opus", ".opus")
+mimetypes.add_type("image/webp", ".webp")
 
 # --- WinRT SMTC (optional graceful import) ---
 SMTC_AVAILABLE = False
@@ -59,6 +88,39 @@ try:
 except Exception:
     SMTC_AVAILABLE = False
 
+# --- WinForms Action helper for rock-solid UI-thread marshaling ---
+_CLR_ACTION = None
+_CLR_POINT = None
+_CLR_SIZE = None
+_CLR_SCREEN = None
+_CLR_ICON = None
+_CLR_WINDOW_STATE = None
+_CLR_FORM_BORDER = None
+
+
+def _ensure_winforms():
+    global _CLR_ACTION, _CLR_POINT, _CLR_SIZE, _CLR_SCREEN, _CLR_ICON, _CLR_WINDOW_STATE, _CLR_FORM_BORDER
+    if _CLR_ACTION is not None:
+        return True
+    try:
+        import clr  # type: ignore
+        clr.AddReference("System.Windows.Forms")
+        clr.AddReference("System.Drawing")
+        from System import Action  # type: ignore
+        from System.Drawing import Icon, Point, Size  # type: ignore
+        from System.Windows.Forms import FormBorderStyle, FormWindowState, Screen  # type: ignore
+        _CLR_ACTION = Action
+        _CLR_POINT = Point
+        _CLR_SIZE = Size
+        _CLR_SCREEN = Screen
+        _CLR_ICON = Icon
+        _CLR_WINDOW_STATE = FormWindowState
+        _CLR_FORM_BORDER = FormBorderStyle
+        return True
+    except Exception:
+        return False
+
+
 # --- Win32 constants ---
 WM_HOTKEY = 0x0312
 MOD_ALT = 0x0001
@@ -67,10 +129,6 @@ MOD_NOREPEAT = 0x4000
 VK_SPACE = 0x20
 VK_M = 0x4D
 VK_F = 0x46
-
-GWL_EXSTYLE = -20
-WS_EX_LAYERED = 0x00080000
-LWA_ALPHA = 0x00000002
 
 DWMWA_WINDOW_CORNER_PREFERENCE = 33
 DWMWCP_ROUND = 2
@@ -84,12 +142,16 @@ def _default_state() -> dict:
     return {
         "settings": {
             "theme": "scenic",            # nothing | bokeh | liquid | scenic
-            "scene": "fog-drive",         # fog-drive | rainforest | ocean | dusk
+            "scene": "car-rain",          # car-rain | car-drift | forest-mist | konbini-rain | forest-stream | samurai-mist | fog-drive | rainforest | ocean | dusk | custom
+            "customWallpaper": "",
+            "customOverlay": "rain-mist", # none | rain | fog | fireflies | snow | rain-mist
             "accent": "#ffffff",
-            "fontStyle": "auto",          # auto | dot | sans | mono
+            "fontStyle": "auto",          # auto | dot | seg | bahnschrift | geometric | serif | light | rounded | mono | sans
+            "digitScale": 1.0,            # 0.72..1.25
             "glassBlur": 18,              # 0..32 px
-            "glassOpacity": 0.16,         # 0.06..0.45
+            "glassOpacity": 0.14,         # 0.04..0.44
             "motion": "full",             # full | reduced | still
+            "cursorFx": True,             # parallax + magnetic + spotlight sheen + click ripple
             "clock24h": False,
             "showSeconds": True,
             "focusMin": 25,
@@ -97,8 +159,8 @@ def _default_state() -> dict:
             "longBreakMin": 15,
             "roundsBeforeLong": 4,
             "autoStart": False,
-            "overtime": True,             # count up past 00:00
-            "flowMode": False,            # flowmodoro break = focus/5
+            "overtime": True,
+            "flowMode": False,
             "chime": "bowl",              # bowl | bell | tap | silent
             "chimeVolume": 0.65,
             "miniOpacity": 0.94,          # 0.45..1.0
@@ -106,16 +168,19 @@ def _default_state() -> dict:
             "globalHotkeys": True,
             "musicTab": "ambient",        # ambient | system | local
             "localFolder": "",
+            "localVolume": 0.85,
             "ambient": {
                 "rain": 0.0,
                 "forest": 0.0,
                 "brown": 0.0,
                 "thunder": 0.0,
+                "crickets": 0.0,
+                "fire": 0.0,
                 "master": 0.6,
             },
         },
         "window": {
-            "normal": {"width": 1080, "height": 680},
+            "normal": {"width": 1160, "height": 720},
             "mini": {"x": None, "y": None},
         },
         "history": [],
@@ -132,33 +197,36 @@ def _deep_merge(base: dict, incoming: dict) -> dict:
     return out
 
 
-class LocalAudioHandler(http.server.BaseHTTPRequestHandler):
-    """Serves strictly whitelisted local audio files from loopback with Range support."""
+class LocalMediaHandler(http.server.BaseHTTPRequestHandler):
+    """Serves strictly whitelisted local audio tracks and custom wallpaper from 127.0.0.1."""
 
-    server_version = "FocusPaneAudio/1.0"
+    server_version = "FocusPaneMedia/1.1"
 
     def log_message(self, format, *args):
-        return  # silent
+        return
 
-    def _get_file_by_index(self, raw_path: str) -> Path | None:
+    def _resolve(self, raw_path: str) -> Path | None:
         parsed = urllib.parse.urlparse(raw_path)
-        if not parsed.path.startswith("/track/"):
+        if parsed.path.startswith("/track/"):
+            try:
+                idx = int(parsed.path.split("/track/", 1)[1].split("/", 1)[0])
+            except ValueError:
+                return None
+            tracks = self.server.tracks  # type: ignore[attr-defined]
+            if 0 <= idx < len(tracks) and tracks[idx].is_file():
+                return tracks[idx]
             return None
-        try:
-            idx = int(parsed.path.split("/track/", 1)[1].split("/", 1)[0])
-        except ValueError:
+        if parsed.path.startswith("/wallpaper"):
+            wp = self.server.wallpaper  # type: ignore[attr-defined]
+            if wp is not None and wp.is_file():
+                return wp
             return None
-        tracks = self.server.tracks  # type: ignore[attr-defined]
-        if 0 <= idx < len(tracks):
-            p = tracks[idx]
-            if p.is_file():
-                return p
         return None
 
     def do_GET(self):
-        path = self._get_file_by_index(self.path)
+        path = self._resolve(self.path)
         if not path:
-            self.send_error(404, "Track not found")
+            self.send_error(404, "Not found")
             return
 
         file_size = path.stat().st_size
@@ -210,13 +278,14 @@ class LocalAudioHandler(http.server.BaseHTTPRequestHandler):
             pass
 
 
-class ThreadedAudioServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+class ThreadedMediaServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
     def __init__(self, server_address, handler_class):
         super().__init__(server_address, handler_class)
         self.tracks: list[Path] = []
+        self.wallpaper: Path | None = None
 
 
 class SMTCBridge:
@@ -245,7 +314,7 @@ class SMTCBridge:
         mgr = await self._ensure_manager()
         session = mgr.get_current_session()
         if session is None:
-            return {"available": True, "hasSession": False, "playing": False, "title": "", "artist": "", "app": ""}
+            return {"available": True, "hasSession": False, "playing": False, "title": "", "artist": "", "album": "", "app": ""}
         info = await session.try_get_media_properties_async()
         pb = session.get_playback_info()
         playing = False
@@ -287,10 +356,10 @@ class SMTCBridge:
 
     def get_status(self) -> dict:
         if not SMTC_AVAILABLE:
-            return {"available": False, "hasSession": False, "playing": False, "title": "", "artist": "", "app": ""}
+            return {"available": False, "hasSession": False, "playing": False, "title": "", "artist": "", "album": "", "app": ""}
         res = self._run(self._get_status_coro())
         if res is None:
-            return {"available": True, "hasSession": False, "playing": False, "title": "", "artist": "", "app": ""}
+            return {"available": True, "hasSession": False, "playing": False, "title": "", "artist": "", "album": "", "app": ""}
         return res
 
     def control(self, action: str) -> bool:
@@ -300,15 +369,16 @@ class SMTCBridge:
 
 
 class FocusPaneAPI:
-    """JS-accessible backend bridge exposed at window.pywebview.api."""
+    """Thread-safe JS-accessible backend bridge exposed at window.pywebview.api."""
 
-    def __init__(self, state: dict, audio_server: ThreadedAudioServer, smtc: SMTCBridge):
+    def __init__(self, state: dict, media_server: ThreadedMediaServer, smtc: SMTCBridge):
         self._window: webview.Window | None = None
+        self._form = None
         self._hwnd: int | None = None
         self._state = state
         self._lock = threading.Lock()
-        self._audio_server = audio_server
-        self._audio_port = audio_server.server_address[1]
+        self._media_server = media_server
+        self._media_port = media_server.server_address[1]
         self._smtc = smtc
 
         self.is_mini = False
@@ -319,13 +389,48 @@ class FocusPaneAPI:
         self._hotkey_tid: int | None = None
         self._hotkeys_enabled = bool(state.get("settings", {}).get("globalHotkeys", True))
 
-        # Pre-load saved local music folder if present
         saved_folder = state.get("settings", {}).get("localFolder", "")
         if saved_folder and Path(saved_folder).is_dir():
             self._scan_folder(Path(saved_folder))
 
+        saved_wp = state.get("settings", {}).get("customWallpaper", "")
+        if saved_wp and Path(saved_wp).is_file():
+            self._media_server.wallpaper = Path(saved_wp)
+
     def attach_window(self, window: webview.Window):
         self._window = window
+
+    def _run_on_ui(self, fn):
+        """Marshal WinForms mutations onto the GUI thread (fixes cross-thread crash!)."""
+        form = self._get_form()
+        if form is not None and _ensure_winforms():
+            try:
+                if form.InvokeRequired:
+                    form.Invoke(_CLR_ACTION(fn))
+                else:
+                    fn()
+                return True
+            except Exception:
+                return False
+        try:
+            fn()
+            return True
+        except Exception:
+            return False
+
+    def _get_form(self):
+        if self._form is not None:
+            return self._form
+        if self._window is None:
+            return None
+        try:
+            native = getattr(self._window, "native", None)
+            if native is not None and hasattr(native, "InvokeRequired"):
+                self._form = native
+                return self._form
+        except Exception:
+            pass
+        return None
 
     def on_shown(self):
         self._find_and_style_hwnd()
@@ -333,58 +438,59 @@ class FocusPaneAPI:
             self._start_hotkeys()
 
     def _find_and_style_hwnd(self):
-        if sys.platform != "win32" or not user32 or not self._window:
+        if sys.platform != "win32":
             return
         try:
-            # Try grabbing native handle directly from pywebview form
-            form = getattr(self._window, "native", None)
-            if form is not None and hasattr(form, "Handle"):
-                self._hwnd = int(form.Handle.ToInt64())
-            if not self._hwnd:
-                self._hwnd = user32.FindWindowW(None, "FocusPane")
-            if self._hwnd and dwmapi:
-                corner = ctypes.c_int(DWMWCP_ROUND)
-                dwmapi.DwmSetWindowAttribute(
-                    wintypes.HWND(self._hwnd),
-                    DWMWA_WINDOW_CORNER_PREFERENCE,
-                    ctypes.byref(corner),
-                    ctypes.sizeof(corner),
-                )
-                dark = ctypes.c_int(1)
-                dwmapi.DwmSetWindowAttribute(
-                    wintypes.HWND(self._hwnd),
-                    DWMWA_USE_IMMERSIVE_DARK_MODE,
-                    ctypes.byref(dark),
-                    ctypes.sizeof(dark),
-                )
+            form = self._get_form()
+            if form is not None and _ensure_winforms():
+                def apply_style():
+                    try:
+                        if ICON_PATH.is_file() and _CLR_ICON is not None:
+                            form.Icon = _CLR_ICON(str(ICON_PATH))
+                    except Exception:
+                        pass
+                    try:
+                        self._hwnd = int(form.Handle.ToInt64())
+                    except Exception:
+                        self._hwnd = None
+                    if self._hwnd and dwmapi:
+                        corner = ctypes.c_int(DWMWCP_ROUND)
+                        dwmapi.DwmSetWindowAttribute(
+                            wintypes.HWND(self._hwnd),
+                            DWMWA_WINDOW_CORNER_PREFERENCE,
+                            ctypes.byref(corner),
+                            ctypes.sizeof(corner),
+                        )
+                        dark = ctypes.c_int(1)
+                        dwmapi.DwmSetWindowAttribute(
+                            wintypes.HWND(self._hwnd),
+                            DWMWA_USE_IMMERSIVE_DARK_MODE,
+                            ctypes.byref(dark),
+                            ctypes.sizeof(dark),
+                        )
+                self._run_on_ui(apply_style)
         except Exception:
             pass
 
-    def _apply_alpha(self, opacity: float):
-        if sys.platform != "win32" or not user32:
+    def _set_form_opacity(self, opacity: float):
+        """Use native WinForms Form.Opacity on the UI thread (safe with WebView2)."""
+        op = max(0.45, min(1.0, float(opacity)))
+        form = self._get_form()
+        if form is None:
             return
-        if not self._hwnd:
-            self._find_and_style_hwnd()
-        if not self._hwnd:
-            return
-        try:
-            opacity = max(0.35, min(1.0, float(opacity)))
-            hwnd = wintypes.HWND(self._hwnd)
-            ex_style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
-            if opacity < 0.999:
-                user32.SetWindowLongW(hwnd, GWL_EXSTYLE, ex_style | WS_EX_LAYERED)
-                user32.SetLayeredWindowAttributes(hwnd, 0, int(round(opacity * 255)), LWA_ALPHA)
-            else:
-                if ex_style & WS_EX_LAYERED:
-                    user32.SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA)
-                    user32.SetWindowLongW(hwnd, GWL_EXSTYLE, ex_style & ~WS_EX_LAYERED)
-        except Exception:
-            pass
+        self._run_on_ui(lambda: setattr(form, "Opacity", op))
 
     def _get_work_area(self) -> tuple[int, int, int, int]:
+        form = self._get_form()
+        if form is not None and _ensure_winforms() and _CLR_SCREEN is not None:
+            box = [0, 0, 1920, 1080]
+            def read_wa():
+                wa = _CLR_SCREEN.FromHandle(form.Handle).WorkingArea
+                box[0], box[1], box[2], box[3] = int(wa.Left), int(wa.Top), int(wa.Right), int(wa.Bottom)
+            if self._run_on_ui(read_wa):
+                return box[0], box[1], box[2], box[3]
         if sys.platform == "win32" and user32:
             rect = wintypes.RECT()
-            # SPI_GETWORKAREA = 0x0030
             if user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):
                 return rect.left, rect.top, rect.right, rect.bottom
         return 0, 0, 1920, 1080
@@ -392,11 +498,14 @@ class FocusPaneAPI:
     # --- State & History ---
     def get_initial_state(self) -> dict:
         with self._lock:
+            wp_url = f"http://127.0.0.1:{self._media_port}/wallpaper?v={int(time.time())}" \
+                if self._media_server.wallpaper else ""
             return {
                 "settings": self._state["settings"],
                 "history": self._state["history"][-120:],
                 "smtcAvailable": SMTC_AVAILABLE,
                 "localTracks": self._serialize_tracks(),
+                "customWallpaperUrl": wp_url,
                 "isMini": self.is_mini,
                 "isFullscreen": self.is_fullscreen,
             }
@@ -413,7 +522,7 @@ class FocusPaneAPI:
             else:
                 self._stop_hotkeys()
         if self.is_mini and "miniOpacity" in (partial or {}):
-            self._apply_alpha(float(partial["miniOpacity"]))
+            self._set_form_opacity(float(partial["miniOpacity"]))
         return True
 
     def log_session(self, entry: dict) -> list:
@@ -427,7 +536,6 @@ class FocusPaneAPI:
                 "completed": bool(entry.get("completed", True)),
             }
             self._state["history"].append(clean)
-            # Keep last 300 sessions to stay super lean
             self._state["history"] = self._state["history"][-300:]
             self._write_state()
             return self._state["history"][-120:]
@@ -443,38 +551,49 @@ class FocusPaneAPI:
         tmp.write_text(json.dumps(self._state, indent=2), encoding="utf-8")
         tmp.replace(STATE_FILE)
 
-    # --- Window Controls ---
+    # --- Window Controls (All UI-thread safe!) ---
     def minimize_window(self):
-        if self._window:
+        form = self._get_form()
+        if form is not None and _ensure_winforms():
+            self._run_on_ui(lambda: setattr(form, "WindowState", _CLR_WINDOW_STATE.Minimized))
+        elif self._window:
             self._window.minimize()
 
     def toggle_maximize(self) -> bool:
-        if not self._window or self.is_mini:
+        if self.is_mini:
             return self.is_maximized
         if self.is_fullscreen:
             self.set_fullscreen(False)
-        try:
-            if self.is_maximized:
-                self._window.restore()
-                self.is_maximized = False
-            else:
-                self._window.maximize()
-                self.is_maximized = True
-        except Exception:
-            pass
+        form = self._get_form()
+        if form is not None and _ensure_winforms():
+            def flip():
+                if form.WindowState == _CLR_WINDOW_STATE.Maximized:
+                    form.WindowState = _CLR_WINDOW_STATE.Normal
+                    self.is_maximized = False
+                else:
+                    form.WindowState = _CLR_WINDOW_STATE.Maximized
+                    self.is_maximized = True
+            self._run_on_ui(flip)
         return self.is_maximized
 
     def close_app(self):
         self._stop_hotkeys()
-        if self.is_mini and self._window:
+        if self.is_mini:
+            form = self._get_form()
+            if form is not None:
+                pos = [None, None]
+                def read_pos():
+                    pos[0], pos[1] = int(form.Location.X), int(form.Location.Y)
+                self._run_on_ui(read_pos)
+                if pos[0] is not None:
+                    with self._lock:
+                        self._state["window"]["mini"] = {"x": pos[0], "y": pos[1]}
+                        self._write_state()
+        if self._window:
             try:
-                with self._lock:
-                    self._state["window"]["mini"] = {"x": self._window.x, "y": self._window.y}
-                    self._write_state()
+                self._window.destroy()
             except Exception:
                 pass
-        if self._window:
-            self._window.destroy()
 
     def set_fullscreen(self, enabled: bool) -> bool:
         if not self._window:
@@ -483,11 +602,37 @@ class FocusPaneAPI:
         if enabled and self.is_mini:
             self.set_mini_mode(False)
         if enabled != self.is_fullscreen:
-            try:
-                self._window.toggle_fullscreen()
+            form = self._get_form()
+            if form is not None and _ensure_winforms():
+                def apply_fs():
+                    if enabled:
+                        self._fs_bounds = (
+                            int(form.Location.X), int(form.Location.Y),
+                            int(form.Size.Width), int(form.Size.Height),
+                            form.WindowState,
+                        )
+                        form.WindowState = _CLR_WINDOW_STATE.Normal
+                        form.FormBorderStyle = _CLR_FORM_BORDER.None_ if hasattr(_CLR_FORM_BORDER, "None_") else getattr(_CLR_FORM_BORDER, "None")
+                        scr = _CLR_SCREEN.FromHandle(form.Handle).Bounds
+                        form.Location = _CLR_POINT(int(scr.Left), int(scr.Top))
+                        form.Size = _CLR_SIZE(int(scr.Width), int(scr.Height))
+                    else:
+                        b = getattr(self, "_fs_bounds", None)
+                        if b:
+                            form.Location = _CLR_POINT(b[0], b[1])
+                            form.Size = _CLR_SIZE(b[2], b[3])
+                            form.WindowState = b[4]
+                        else:
+                            form.WindowState = _CLR_WINDOW_STATE.Normal
+                            form.Size = _CLR_SIZE(1160, 720)
+                self._run_on_ui(apply_fs)
                 self.is_fullscreen = enabled
-            except Exception:
-                pass
+            else:
+                try:
+                    self._window.toggle_fullscreen()
+                    self.is_fullscreen = enabled
+                except Exception:
+                    pass
         return self.is_fullscreen
 
     def toggle_fullscreen(self) -> bool:
@@ -504,61 +649,80 @@ class FocusPaneAPI:
         return right - w - pad, bottom - h - pad
 
     def set_mini_mode(self, enabled: bool) -> dict:
-        if not self._window:
-            return {"isMini": False, "isFullscreen": False}
+        """Crash-proof mini window transition executed strictly on WinForms UI thread."""
         enabled = bool(enabled)
         if enabled == self.is_mini:
             return {"isMini": self.is_mini, "isFullscreen": self.is_fullscreen}
 
+        form = self._get_form()
+        if form is None or not _ensure_winforms():
+            return {"isMini": self.is_mini, "isFullscreen": self.is_fullscreen}
+
         if enabled:
             if self.is_fullscreen:
-                try:
-                    self._window.toggle_fullscreen()
-                    self.is_fullscreen = False
-                except Exception:
-                    pass
-            if self.is_maximized:
-                try:
-                    self._window.restore()
-                    self.is_maximized = False
-                except Exception:
-                    pass
-            try:
+                self.set_fullscreen(False)
+
+            saved_mini = dict(self._state.get("window", {}).get("mini", {}))
+            corner = str(self._state.get("settings", {}).get("miniCorner", "bottom-right"))
+            mini_op = float(self._state.get("settings", {}).get("miniOpacity", 0.94))
+
+            def enter_mini():
+                if form.WindowState != _CLR_WINDOW_STATE.Normal:
+                    form.WindowState = _CLR_WINDOW_STATE.Normal
                 self._normal_bounds = {
-                    "x": self._window.x,
-                    "y": self._window.y,
-                    "width": self._window.width,
-                    "height": self._window.height,
+                    "x": int(form.Location.X),
+                    "y": int(form.Location.Y),
+                    "width": max(640, int(form.Size.Width)),
+                    "height": max(420, int(form.Size.Height)),
                 }
-            except Exception:
-                self._normal_bounds = {"x": 120, "y": 80, "width": 1080, "height": 680}
+                # DPI-safe sizing using WinForms device scaling ratio
+                try:
+                    dpi = float(form.DeviceDpi) / 96.0
+                except Exception:
+                    dpi = 1.0
+                mw = int(round(326 * dpi))
+                mh = int(round(122 * dpi))
+                wa = _CLR_SCREEN.FromHandle(form.Handle).WorkingArea
+                left, top, right, bottom = int(wa.Left), int(wa.Top), int(wa.Right), int(wa.Bottom)
+                pad = int(round(24 * dpi))
 
-            mw, mh = 312, 118
-            saved_mini = self._state.get("window", {}).get("mini", {})
-            corner = self._state.get("settings", {}).get("miniCorner", "bottom-right")
-            mx, my = saved_mini.get("x"), saved_mini.get("y")
-            left, top, right, bottom = self._get_work_area()
-            if mx is None or my is None or mx < left - 40 or my < top - 40 or mx > right - 60 or my > bottom - 40:
-                mx, my = self._corner_coords(corner, mw, mh)
+                mx, my = saved_mini.get("x"), saved_mini.get("y")
+                if mx is None or my is None or mx < left - 40 or my < top - 40 or mx > right - 80 or my > bottom - 40:
+                    if corner == "top-left":
+                        mx, my = left + pad, top + pad
+                    elif corner == "top-right":
+                        mx, my = right - mw - pad, top + pad
+                    elif corner == "bottom-left":
+                        mx, my = left + pad, bottom - mh - pad
+                    else:
+                        mx, my = right - mw - pad, bottom - mh - pad
 
-            self._window.on_top = True
-            self._window.resize(mw, mh)
-            self._window.move(int(mx), int(my))
-            self._apply_alpha(float(self._state.get("settings", {}).get("miniOpacity", 0.94)))
-            self.is_mini = True
+                form.MinimumSize = _CLR_SIZE(int(round(280 * dpi)), int(round(104 * dpi)))
+                form.TopMost = True
+                form.Size = _CLR_SIZE(mw, mh)
+                form.Location = _CLR_POINT(int(mx), int(my))
+                form.Opacity = max(0.45, min(1.0, mini_op))
+
+            ok = self._run_on_ui(enter_mini)
+            if ok:
+                self.is_mini = True
         else:
-            try:
-                with self._lock:
-                    self._state["window"]["mini"] = {"x": self._window.x, "y": self._window.y}
-                    self._write_state()
-            except Exception:
-                pass
-            self._apply_alpha(1.0)
-            self._window.on_top = False
-            b = self._normal_bounds or {"x": 120, "y": 80, "width": 1080, "height": 680}
-            self._window.resize(int(b["width"]), int(b["height"]))
-            self._window.move(int(b["x"]), int(b["y"]))
-            self.is_mini = False
+            pos = [None, None]
+            def exit_mini():
+                pos[0], pos[1] = int(form.Location.X), int(form.Location.Y)
+                form.Opacity = 1.0
+                form.TopMost = False
+                b = self._normal_bounds or {"x": 120, "y": 80, "width": 1160, "height": 720}
+                form.Size = _CLR_SIZE(int(b["width"]), int(b["height"]))
+                form.Location = _CLR_POINT(int(b["x"]), int(b["y"]))
+
+            ok = self._run_on_ui(exit_mini)
+            if ok:
+                self.is_mini = False
+                if pos[0] is not None:
+                    with self._lock:
+                        self._state["window"]["mini"] = {"x": pos[0], "y": pos[1]}
+                        self._write_state()
 
         return {"isMini": self.is_mini, "isFullscreen": self.is_fullscreen}
 
@@ -571,23 +735,70 @@ class FocusPaneAPI:
             self._state["settings"]["miniOpacity"] = op
             self._write_state()
         if self.is_mini:
-            self._apply_alpha(op)
+            self._set_form_opacity(op)
         return op
 
     def snap_mini_corner(self, corner: str) -> bool:
-        if not self._window or not self.is_mini:
+        form = self._get_form()
+        if form is None or not self.is_mini or not _ensure_winforms():
             return False
-        mx, my = self._corner_coords(corner, self._window.width, self._window.height)
-        self._window.move(int(mx), int(my))
-        with self._lock:
-            self._state["settings"]["miniCorner"] = corner
-            self._state["window"]["mini"] = {"x": int(mx), "y": int(my)}
-            self._write_state()
-        return True
+        saved = [0, 0]
+        def snap():
+            wa = _CLR_SCREEN.FromHandle(form.Handle).WorkingArea
+            try:
+                dpi = float(form.DeviceDpi) / 96.0
+            except Exception:
+                dpi = 1.0
+            pad = int(round(24 * dpi))
+            w, h = int(form.Size.Width), int(form.Size.Height)
+            left, top, right, bottom = int(wa.Left), int(wa.Top), int(wa.Right), int(wa.Bottom)
+            if corner == "top-left":
+                mx, my = left + pad, top + pad
+            elif corner == "top-right":
+                mx, my = right - w - pad, top + pad
+            elif corner == "bottom-left":
+                mx, my = left + pad, bottom - h - pad
+            else:
+                mx, my = right - w - pad, bottom - h - pad
+            form.Location = _CLR_POINT(mx, my)
+            saved[0], saved[1] = mx, my
+        if self._run_on_ui(snap):
+            with self._lock:
+                self._state["settings"]["miniCorner"] = corner
+                self._state["window"]["mini"] = {"x": saved[0], "y": saved[1]}
+                self._write_state()
+            return True
+        return False
 
     def open_url(self, url: str):
         if url.startswith(("https://", "http://")):
             webbrowser.open(url)
+
+    # --- Custom Local Wallpaper ---
+    def pick_wallpaper(self) -> dict:
+        if not self._window:
+            return {"url": "", "path": ""}
+        try:
+            res = self._window.create_file_dialog(
+                webview.OPEN_DIALOG,
+                file_types=("Image Files (*.jpg;*.jpeg;*.png;*.webp;*.bmp)", "All files (*.*)"),
+            )
+        except Exception:
+            res = None
+        if not res:
+            return {"url": "", "path": ""}
+        chosen = Path(res[0] if isinstance(res, (list, tuple)) else str(res))
+        if not chosen.is_file() or chosen.suffix.lower() not in IMAGE_EXTS:
+            return {"url": "", "path": ""}
+        self._media_server.wallpaper = chosen
+        with self._lock:
+            self._state["settings"]["customWallpaper"] = str(chosen)
+            self._state["settings"]["scene"] = "custom"
+            self._write_state()
+        return {
+            "url": f"http://127.0.0.1:{self._media_port}/wallpaper?v={int(time.time() * 1000)}",
+            "path": chosen.name,
+        }
 
     # --- System Media Controls (SMTC) ---
     def media_status(self) -> dict:
@@ -611,18 +822,18 @@ class FocusPaneAPI:
                         break
         except Exception:
             pass
-        self._audio_server.tracks = found
+        self._media_server.tracks = found
         return found
 
     def _serialize_tracks(self) -> list[dict]:
         items = []
-        for idx, p in enumerate(self._audio_server.tracks):
+        for idx, p in enumerate(self._media_server.tracks):
             items.append({
                 "index": idx,
                 "name": p.stem,
                 "file": p.name,
                 "ext": p.suffix.lower().lstrip("."),
-                "url": f"http://127.0.0.1:{self._audio_port}/track/{idx}",
+                "url": f"http://127.0.0.1:{self._media_port}/track/{idx}",
             })
         return items
 
@@ -664,7 +875,7 @@ class FocusPaneAPI:
         if sys.platform != "win32" or not user32 or not self._hotkey_tid:
             return
         try:
-            user32.PostThreadMessageW(self._hotkey_tid, 0x0012, 0, 0)  # WM_QUIT
+            user32.PostThreadMessageW(self._hotkey_tid, 0x0012, 0, 0)
         except Exception:
             pass
         self._hotkey_tid = None
@@ -673,7 +884,6 @@ class FocusPaneAPI:
         kernel32 = ctypes.windll.kernel32
         self._hotkey_tid = kernel32.GetCurrentThreadId()
         mods = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT
-        # 1: Ctrl+Alt+Space (toggle timer), 2: Ctrl+Alt+M (mini), 3: Ctrl+Alt+F (fullscreen)
         registered = []
         for hid, vk in ((1, VK_SPACE), (2, VK_M), (3, VK_F)):
             if user32.RegisterHotKey(None, hid, mods, vk):
@@ -685,12 +895,14 @@ class FocusPaneAPI:
                     hid = int(msg.wParam)
                     action = {1: "toggle", 2: "mini", 3: "fullscreen"}.get(hid)
                     if action:
-                        try:
-                            self._window.evaluate_js(
-                                f"window.__focusPaneHotkey && window.__focusPaneHotkey('{action}');"
-                            )
-                        except Exception:
-                            pass
+                        def dispatch(act=action):
+                            try:
+                                self._window.evaluate_js(
+                                    f"window.__focusPaneHotkey && window.__focusPaneHotkey('{act}');"
+                                )
+                            except Exception:
+                                pass
+                        threading.Thread(target=dispatch, daemon=True).start()
                 user32.TranslateMessage(ctypes.byref(msg))
                 user32.DispatchMessageW(ctypes.byref(msg))
         finally:
@@ -717,17 +929,16 @@ def load_state() -> dict:
 def main():
     state = load_state()
 
-    # Bind local audio server to ephemeral loopback port strictly on 127.0.0.1
-    audio_server = ThreadedAudioServer(("127.0.0.1", 0), LocalAudioHandler)
-    threading.Thread(target=audio_server.serve_forever, daemon=True).start()
+    media_server = ThreadedMediaServer(("127.0.0.1", 0), LocalMediaHandler)
+    threading.Thread(target=media_server.serve_forever, daemon=True).start()
 
     smtc = SMTCBridge()
-    api = FocusPaneAPI(state, audio_server, smtc)
+    api = FocusPaneAPI(state, media_server, smtc)
 
     index_path = (UI_DIR / "index.html").resolve()
     nw = state.get("window", {}).get("normal", {})
-    width = int(nw.get("width", 1080))
-    height = int(nw.get("height", 680))
+    width = int(nw.get("width", 1160))
+    height = int(nw.get("height", 720))
 
     window = webview.create_window(
         title="FocusPane",
@@ -735,7 +946,7 @@ def main():
         js_api=api,
         width=width,
         height=height,
-        min_size=(290, 108),
+        min_size=(280, 104),
         frameless=True,
         easy_drag=False,
         background_color="#07080c",
@@ -744,7 +955,6 @@ def main():
     api.attach_window(window)
     window.events.shown += api.on_shown
 
-    # Set WebView2 storage path so cache stays self-contained & offline
     webview.settings["OPEN_DEVTOOLS_IN_DEBUG"] = False
     webview.settings["ALLOW_DOWNLOADS"] = False
 
@@ -757,7 +967,7 @@ def main():
         )
     finally:
         api._stop_hotkeys()
-        audio_server.shutdown()
+        media_server.shutdown()
 
 
 if __name__ == "__main__":

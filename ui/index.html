@@ -4,35 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FocusPane</title>
+  <link rel="icon" type="image/png" href="logo.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="theme-scenic scene-fog-drive font-auto motion-full" data-mode="pomodoro">
-  <!-- Subtle SVG displacement filter for Liquid Glass theme edge sheen -->
-  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
-    <defs>
-      <filter id="liquidGlassFilter" x="-10%" y="-10%" width="120%" height="120%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="7" result="noise" />
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs>
-  </svg>
-
-  <!-- Animated Ambient Canvas (Zero network, low CPU, pauses when hidden) -->
+<body class="theme-scenic scene-car-rain font-auto motion-full cursor-fx-on" data-mode="pomodoro">
+  <!-- Subtle Animated Wallpaper / Atmospheric Canvas -->
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
 
   <!-- Main App Shell -->
   <div id="app" class="app-shell">
-    <!-- Custom Frameless Top Bar (auto-hides in fullscreen on idle) -->
+    <!-- Custom Frameless Top Bar -->
     <header class="topbar pywebview-drag-region" id="topbar">
       <div class="topbar-left">
-        <div class="brand-mark" title="FocusPane">
-          <span class="brand-dot"></span>
+        <div class="brand-mark magnetic" title="FocusPane">
+          <img src="logo.png" alt="" class="brand-logo" />
           <span class="brand-text">FOCUSPANE</span>
         </div>
       </div>
 
-      <!-- Primary Mode Switcher with Fluid Spring Indicator -->
-      <nav class="mode-dock" id="modeDock" aria-label="Timer modes">
+      <!-- Primary Mode Switcher with Spring Indicator & Glass Spotlight -->
+      <nav class="mode-dock glass-spot" id="modeDock" aria-label="Timer modes">
         <span class="dock-indicator" id="modeIndicator"></span>
         <button class="dock-btn active" data-mode="pomodoro">
           <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9.5 3h5"/></svg>
@@ -50,16 +41,16 @@
 
       <!-- Window & Quick Action Controls -->
       <div class="topbar-right">
-        <button class="icon-btn" id="btnThemeQuick" title="Cycle theme (T)">
+        <button class="icon-btn magnetic" id="btnThemeQuick" title="Cycle theme (T)">
           <svg viewBox="0 0 24 24" class="ico"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg>
         </button>
-        <button class="icon-btn" id="btnMini" title="Floating mini window (M)">
+        <button class="icon-btn magnetic" id="btnMini" title="Floating mini window (M)">
           <svg viewBox="0 0 24 24" class="ico"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="11" y="12" width="7" height="5" rx="1.2" fill="currentColor" stroke="none"/></svg>
         </button>
-        <button class="icon-btn" id="btnFullscreen" title="Full-screen (F / F11)">
+        <button class="icon-btn magnetic" id="btnFullscreen" title="Full-screen (F / F11)">
           <svg viewBox="0 0 24 24" class="ico"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
         </button>
-        <button class="icon-btn" id="btnSettings" title="Themes & Settings">
+        <button class="icon-btn magnetic" id="btnSettings" title="Themes, Scenes & Settings">
           <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
         </button>
         <span class="win-sep"></span>
@@ -84,8 +75,7 @@
           <button class="sub-btn" data-phase="flow">Flow</button>
         </div>
 
-        <div class="timer-frame" id="timerFrame">
-          <!-- Dotted Radial Progress Ring (crisp in Nothing & subtle in others) -->
+        <div class="timer-frame glass-spot tilt-card" id="timerFrame">
           <svg class="progress-ring" viewBox="0 0 360 360" aria-hidden="true">
             <circle class="ring-track" cx="180" cy="180" r="160"></circle>
             <circle class="ring-fill" id="pomoRingFill" cx="180" cy="180" r="160"></circle>
@@ -93,7 +83,7 @@
           </svg>
 
           <div class="timer-readout-wrap">
-            <div class="status-badge" id="pomoStatusBadge">Ready</div>
+            <div class="status-badge" id="pomoStatusBadge">Round 1</div>
             <div class="time-display" id="pomoTimeDisplay">
               <span class="time-sans" id="pomoTimeSans">25:00</span>
               <span class="time-dot" id="pomoTimeDot" aria-hidden="true"></span>
@@ -103,16 +93,16 @@
         </div>
 
         <div class="controls-row">
-          <button class="primary-pill" id="pomoStartBtn">
+          <button class="primary-pill magnetic" id="pomoStartBtn">
             <span class="pill-label" id="pomoStartLabel">Start</span>
           </button>
-          <button class="circle-btn" id="pomoExtendBtn" title="Add 5 minutes">
+          <button class="circle-btn magnetic glass-spot" id="pomoExtendBtn" title="Add 5 minutes">
             <span class="mini-txt">+5</span>
           </button>
-          <button class="circle-btn" id="pomoFlowBreakBtn" title="Take proportional break (focus ÷ 5)" hidden>
+          <button class="circle-btn magnetic glass-spot" id="pomoFlowBreakBtn" title="Take proportional break (focus ÷ 5)" hidden>
             <svg viewBox="0 0 24 24" class="ico"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
-          <button class="circle-btn" id="pomoResetBtn" title="Reset (R)">
+          <button class="circle-btn magnetic glass-spot" id="pomoResetBtn" title="Reset (R)">
             <svg viewBox="0 0 24 24" class="ico"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           </button>
         </div>
@@ -141,13 +131,13 @@
           <span class="sw-ms" id="swMs">.00</span>
         </div>
         <div class="controls-row">
-          <button class="primary-pill" id="swStartBtn">
+          <button class="primary-pill magnetic" id="swStartBtn">
             <span class="pill-label" id="swStartLabel">Start</span>
           </button>
-          <button class="circle-btn" id="swLapBtn" title="Record lap (L)">
+          <button class="circle-btn magnetic glass-spot" id="swLapBtn" title="Record lap (L)">
             <svg viewBox="0 0 24 24" class="ico"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg>
           </button>
-          <button class="circle-btn" id="swResetBtn" title="Reset (R)">
+          <button class="circle-btn magnetic glass-spot" id="swResetBtn" title="Reset (R)">
             <svg viewBox="0 0 24 24" class="ico"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           </button>
         </div>
@@ -155,99 +145,135 @@
       </section>
     </main>
 
-    <!-- Bottom Floating Scenic Switcher Pill (only in Scenic theme) + Music Control -->
+    <!-- Bottom Bar: Expanded Inline Music Deck + Scenic Switcher + Hints -->
     <footer class="bottom-bar" id="bottomBar">
-      <!-- Compact Music Pill -->
+      <!-- Expanded Inline Music Controller -->
       <div class="music-wrap">
-        <div class="music-popover" id="musicPopover" hidden>
+        <div class="music-popover glass-spot" id="musicPopover" hidden>
           <div class="music-tabs" id="musicTabs">
             <button class="m-tab active" data-mtab="ambient">Ambient</button>
             <button class="m-tab" data-mtab="system">System</button>
             <button class="m-tab" data-mtab="local">Local</button>
           </div>
 
-          <!-- Ambient Procedural Sounds -->
+          <!-- 1. Ambient Mixer (6 procedural offline channels + mood presets) -->
           <div class="m-pane active" data-mpane="ambient">
-            <div class="amb-row">
-              <span>Rain</span>
-              <input type="range" min="0" max="1" step="0.02" value="0" data-amb="rain" />
+            <div class="preset-chips" id="presetChips">
+              <button class="p-chip" data-preset="rainy-study">Rainy Study</button>
+              <button class="p-chip" data-preset="night-drive">Night Drive</button>
+              <button class="p-chip" data-preset="forest-calm">Forest</button>
+              <button class="p-chip" data-preset="cozy-fire">Fireplace</button>
+              <button class="p-chip" data-preset="deep-brown">Brown</button>
+              <button class="p-chip p-off" data-preset="silence">Off</button>
             </div>
-            <div class="amb-row">
-              <span>Forest Wind</span>
-              <input type="range" min="0" max="1" step="0.02" value="0" data-amb="forest" />
-            </div>
-            <div class="amb-row">
-              <span>Brown Noise</span>
-              <input type="range" min="0" max="1" step="0.02" value="0" data-amb="brown" />
-            </div>
-            <div class="amb-row">
-              <span>Soft Thunder</span>
-              <input type="range" min="0" max="1" step="0.02" value="0" data-amb="thunder" />
+            <div class="amb-grid">
+              <div class="amb-row"><span>Rain</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="rain" /></div>
+              <div class="amb-row"><span>Forest Wind</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="forest" /></div>
+              <div class="amb-row"><span>Brown Noise</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="brown" /></div>
+              <div class="amb-row"><span>Soft Thunder</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="thunder" /></div>
+              <div class="amb-row"><span>Crickets</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="crickets" /></div>
+              <div class="amb-row"><span>Fireplace</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="fire" /></div>
             </div>
             <div class="amb-row amb-master">
-              <span>Master</span>
+              <span>Master Vol</span>
               <input type="range" min="0" max="1" step="0.02" value="0.6" data-amb="master" />
             </div>
           </div>
 
-          <!-- Windows System Media Controls (SMTC) -->
+          <!-- 2. Windows System Media Controls (SMTC) -->
           <div class="m-pane" data-mpane="system">
-            <div class="sys-track">
+            <div class="sys-card">
+              <div class="sys-badge" id="sysAppBadge">SYSTEM MEDIA</div>
               <div class="sys-title" id="sysTitle">No active media</div>
               <div class="sys-artist" id="sysArtist">Play Spotify, browser, or any app</div>
+              <div class="sys-album" id="sysAlbum"></div>
             </div>
             <div class="sys-controls">
               <button class="circle-btn sm" id="sysPrev" title="Previous">
                 <svg viewBox="0 0 24 24" class="ico"><path d="M19 20 9 12l10-8v16ZM5 19V5"/></svg>
               </button>
-              <button class="circle-btn sm play-accent" id="sysPlay" title="Play / Pause">
+              <button class="circle-btn play-accent" id="sysPlay" title="Play / Pause">
                 <svg viewBox="0 0 24 24" class="ico" id="sysPlayIcon"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
               </button>
               <button class="circle-btn sm" id="sysNext" title="Next">
                 <svg viewBox="0 0 24 24" class="ico"><path d="M5 4l10 8-10 8V4ZM19 5v14"/></svg>
               </button>
+              <button class="circle-btn sm" id="sysRefresh" title="Refresh track info">
+                <svg viewBox="0 0 24 24" class="ico"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+              </button>
             </div>
           </div>
 
-          <!-- Offline Local Folder Player -->
+          <!-- 3. Expanded Local Offline Library -->
           <div class="m-pane" data-mpane="local">
             <div class="local-head">
               <span class="local-folder-label" id="localFolderLabel">No folder selected</span>
               <button class="pill-mini" id="btnPickFolder">Choose Folder</button>
             </div>
-            <div class="local-now" id="localNowTitle">—</div>
-            <input type="range" class="local-seek" id="localSeek" min="0" max="100" value="0" />
+            <input type="text" class="local-search" id="localSearch" placeholder="Filter local tracks..." />
+            <div class="local-now-box">
+              <div class="local-now" id="localNowTitle">—</div>
+              <div class="local-time-row">
+                <span id="locCurTime">0:00</span>
+                <input type="range" class="local-seek" id="localSeek" min="0" max="100" value="0" />
+                <span id="locDurTime">0:00</span>
+              </div>
+            </div>
             <div class="sys-controls">
+              <button class="circle-btn sm" id="locShuffle" title="Shuffle">
+                <svg viewBox="0 0 24 24" class="ico"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+              </button>
               <button class="circle-btn sm" id="locPrev" title="Previous track">
                 <svg viewBox="0 0 24 24" class="ico"><path d="M19 20 9 12l10-8v16ZM5 19V5"/></svg>
               </button>
-              <button class="circle-btn sm play-accent" id="locPlay" title="Play / Pause">
+              <button class="circle-btn play-accent" id="locPlay" title="Play / Pause">
                 <svg viewBox="0 0 24 24" class="ico" id="locPlayIcon"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
               </button>
               <button class="circle-btn sm" id="locNext" title="Next track">
                 <svg viewBox="0 0 24 24" class="ico"><path d="M5 4l10 8-10 8V4ZM19 5v14"/></svg>
               </button>
-              <button class="circle-btn sm" id="locShuffle" title="Shuffle">
-                <svg viewBox="0 0 24 24" class="ico"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+              <button class="circle-btn sm" id="locRepeat" title="Repeat: Off">
+                <svg viewBox="0 0 24 24" class="ico"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
               </button>
+            </div>
+            <div class="amb-row local-vol-row">
+              <span>Volume</span>
+              <input type="range" id="localVol" min="0" max="1" step="0.02" value="0.85" />
             </div>
             <div class="local-list" id="localList"></div>
             <audio id="localAudio" preload="metadata"></audio>
           </div>
         </div>
 
-        <button class="music-pill" id="musicPillBtn" title="Music & Ambient Sound">
-          <span class="eq-bars" id="eqBars"><i></i><i></i><i></i></span>
-          <span class="music-pill-label" id="musicPillLabel">Sound</span>
-        </button>
+        <!-- Inline Mini Transport Bar -->
+        <div class="music-bar glass-spot" id="musicBar">
+          <button class="mb-btn" id="mbPrev" title="Previous track">
+            <svg viewBox="0 0 24 24" class="ico"><path d="M19 20 9 12l10-8v16ZM5 19V5"/></svg>
+          </button>
+          <button class="mb-btn mb-play" id="mbPlay" title="Play / Pause">
+            <svg viewBox="0 0 24 24" class="ico" id="mbPlayIcon"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <button class="mb-btn" id="mbNext" title="Next track">
+            <svg viewBox="0 0 24 24" class="ico"><path d="M5 4l10 8-10 8V4ZM19 5v14"/></svg>
+          </button>
+          <button class="mb-title-btn" id="musicPillBtn" title="Expand music deck">
+            <span class="eq-bars" id="eqBars"><i></i><i></i><i></i></span>
+            <span class="music-pill-label" id="musicPillLabel">Sound Deck</span>
+          </button>
+          <button class="mb-btn" id="mbMute" title="Mute / Unmute ambient">
+            <svg viewBox="0 0 24 24" class="ico" id="mbMuteIcon"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+        </div>
       </div>
 
-      <!-- Quick Scene Chips (Scenic Calm theme) -->
-      <div class="scene-chips" id="sceneChips">
-        <button class="scene-chip active" data-scene="fog-drive">Fog Drive</button>
-        <button class="scene-chip" data-scene="rainforest">Rainforest</button>
+      <!-- Compact Live Scene Quick Switcher -->
+      <div class="scene-chips glass-spot" id="sceneChips">
+        <button class="scene-chip active" data-scene="car-rain">Car</button>
+        <button class="scene-chip" data-scene="car-drift">Drift</button>
+        <button class="scene-chip" data-scene="konbini-rain">Konbini</button>
+        <button class="scene-chip" data-scene="forest-stream">Stream</button>
+        <button class="scene-chip" data-scene="samurai-mist">Samurai</button>
         <button class="scene-chip" data-scene="ocean">Ocean</button>
-        <button class="scene-chip" data-scene="dusk">Dusk</button>
       </div>
 
       <div class="hint-pill" id="hintPill">
@@ -256,14 +282,14 @@
     </footer>
   </div>
 
-  <!-- FLOATING MINI WINDOW UI (always-on-top compact pill) -->
+  <!-- FLOATING MINI WINDOW UI -->
   <div class="mini-shell pywebview-drag-region" id="miniShell">
     <div class="mini-left">
       <svg class="mini-ring" viewBox="0 0 60 60" aria-hidden="true">
         <circle class="mini-ring-track" cx="30" cy="30" r="25"></circle>
         <circle class="mini-ring-fill" id="miniRingFill" cx="30" cy="30" r="25"></circle>
       </svg>
-      <span class="mini-mode-dot" id="miniModeDot"></span>
+      <img src="logo.png" alt="" class="mini-logo" />
     </div>
     <div class="mini-center">
       <div class="mini-label" id="miniLabel">FOCUS</div>
@@ -285,11 +311,14 @@
     </div>
   </div>
 
-  <!-- SLIDE-OUT SETTINGS & HISTORY DRAWER -->
+  <!-- SLIDE-OUT CUSTOMIZE & HISTORY DRAWER -->
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
   <aside class="drawer" id="drawer" aria-hidden="true">
     <div class="drawer-head">
-      <h2>Customize</h2>
+      <div class="dh-brand">
+        <img src="logo.png" alt="" />
+        <h2>Customize</h2>
+      </div>
       <button class="icon-btn" id="btnCloseDrawer" title="Close">
         <svg viewBox="0 0 24 24" class="ico"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
@@ -299,37 +328,62 @@
       <div class="drawer-section">
         <div class="sec-title">Theme</div>
         <div class="theme-grid" id="themeGrid">
-          <button class="theme-card" data-theme="nothing">
-            <span class="tc-preview tc-nothing"><i></i></span>
-            <span>Nothing</span>
-          </button>
-          <button class="theme-card" data-theme="bokeh">
-            <span class="tc-preview tc-bokeh"><i></i></span>
-            <span>Bokeh Glass</span>
-          </button>
-          <button class="theme-card" data-theme="liquid">
-            <span class="tc-preview tc-liquid"><i></i></span>
-            <span>Liquid Glass</span>
-          </button>
-          <button class="theme-card" data-theme="scenic">
-            <span class="tc-preview tc-scenic"><i></i></span>
-            <span>Scenic Calm</span>
-          </button>
+          <button class="theme-card" data-theme="scenic"><span class="tc-preview tc-scenic"><i></i></span><span>Live Scenes</span></button>
+          <button class="theme-card" data-theme="nothing"><span class="tc-preview tc-nothing"><i></i></span><span>Nothing</span></button>
+          <button class="theme-card" data-theme="bokeh"><span class="tc-preview tc-bokeh"><i></i></span><span>Bokeh Glass</span></button>
+          <button class="theme-card" data-theme="liquid"><span class="tc-preview tc-liquid"><i></i></span><span>Liquid Glass</span></button>
         </div>
       </div>
 
       <div class="drawer-section" id="drawerSceneSection">
-        <div class="sec-title">Scenic Atmosphere</div>
-        <div class="scene-grid" id="drawerSceneGrid">
-          <button class="sc-card" data-scene="fog-drive"><span class="sc-dot sc-fog"></span>Fog Drive</button>
-          <button class="sc-card" data-scene="rainforest"><span class="sc-dot sc-rain"></span>Rainforest</button>
-          <button class="sc-card" data-scene="ocean"><span class="sc-dot sc-ocean"></span>Ocean Sky</button>
-          <button class="sc-card" data-scene="dusk"><span class="sc-dot sc-dusk"></span>Dusk Glow</button>
+        <div class="sec-title sec-title-row">
+          <span>Live Animated Worlds</span>
+          <button class="text-link" id="btnCustomWallpaper">+ Custom Image</button>
+        </div>
+        <div class="wp-grid" id="drawerSceneGrid">
+          <button class="wp-card" data-scene="car-rain" style="background-image:url('wallpapers/car-rain.jpg')"><span>Rainy Coupe</span></button>
+          <button class="wp-card" data-scene="car-drift" style="background-image:url('wallpapers/car-drift.jpg')"><span>Anime Drift</span></button>
+          <button class="wp-card" data-scene="konbini-rain" style="background-image:url('wallpapers/konbini-rain.jpg')"><span>Rainy Konbini</span></button>
+          <button class="wp-card" data-scene="forest-stream" style="background-image:url('wallpapers/forest-stream.jpg')"><span>Forest Stream</span></button>
+          <button class="wp-card" data-scene="samurai-mist" style="background-image:url('wallpapers/samurai-mist.jpg')"><span>Samurai Mist</span></button>
+          <button class="wp-card wp-ocean" data-scene="ocean"><span>Ocean Sky</span></button>
+          <button class="wp-card wp-dusk" data-scene="dusk"><span>Dusk Glow</span></button>
+          <button class="wp-card wp-fog" data-scene="fog-drive"><span>Minimal Car</span></button>
+        </div>
+        <div class="ctrl-row" id="customOverlayRow" hidden>
+          <span>Custom FX Overlay</span>
+          <select id="customOverlaySelect">
+            <option value="rain-mist">Rain + Mist</option>
+            <option value="rain">Rain</option>
+            <option value="fog">Drifting Mist</option>
+            <option value="fireflies">Fireflies</option>
+            <option value="snow">Snow</option>
+            <option value="none">Still (Parallax only)</option>
+          </select>
         </div>
       </div>
 
       <div class="drawer-section">
-        <div class="sec-title">Accent &amp; Surface</div>
+        <div class="sec-title">Typography &amp; Surface</div>
+        <div class="ctrl-row">
+          <span>Clock Font</span>
+          <select id="fontSelect">
+            <option value="auto">Auto (Theme Default)</option>
+            <option value="dot">Dot Matrix (Nothing)</option>
+            <option value="seg">7-Segment LCD</option>
+            <option value="bahnschrift">DIN Display (Trendy)</option>
+            <option value="geometric">Geometric (Century)</option>
+            <option value="serif">Editorial Serif</option>
+            <option value="light">Ultra Light Minimal</option>
+            <option value="rounded">Soft Rounded</option>
+            <option value="mono">Coder Mono</option>
+            <option value="sans">Clean Bold Sans</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <span>Digit Size</span>
+          <input type="range" id="digitScaleRange" min="0.72" max="1.25" step="0.03" value="1" />
+        </div>
         <div class="swatches" id="accentSwatches">
           <button class="swatch active" data-accent="#ffffff" style="--sw:#ffffff"></button>
           <button class="swatch" data-accent="#ff8c42" style="--sw:#ff8c42"></button>
@@ -340,15 +394,6 @@
           <input type="color" id="accentPicker" value="#ffffff" title="Custom accent" />
         </div>
         <div class="ctrl-row">
-          <span>Digits Style</span>
-          <div class="seg" id="fontSeg">
-            <button data-font="auto" class="active">Auto</button>
-            <button data-font="dot">Dot</button>
-            <button data-font="sans">Sans</button>
-            <button data-font="mono">Mono</button>
-          </div>
-        </div>
-        <div class="ctrl-row">
           <span>Motion</span>
           <div class="seg" id="motionSeg">
             <button data-motion="full" class="active">Full</button>
@@ -356,13 +401,17 @@
             <button data-motion="still">Still</button>
           </div>
         </div>
+        <div class="toggle-row">
+          <span>Cursor-reactive parallax &amp; glare</span>
+          <button class="switch on" id="swCursorFx" role="switch" aria-checked="true"></button>
+        </div>
         <div class="ctrl-row">
           <span>Glass Blur</span>
           <input type="range" id="glassBlurRange" min="0" max="32" step="1" value="18" />
         </div>
         <div class="ctrl-row">
           <span>Glass Tint</span>
-          <input type="range" id="glassOpacityRange" min="0.06" max="0.44" step="0.02" value="0.16" />
+          <input type="range" id="glassOpacityRange" min="0.04" max="0.44" step="0.02" value="0.14" />
         </div>
       </div>
 
@@ -374,26 +423,11 @@
           <label>Long (m)<input type="number" id="inLong" min="1" max="90" value="15" /></label>
           <label>Rounds<input type="number" id="inRounds" min="2" max="12" value="4" /></label>
         </div>
-        <div class="toggle-row">
-          <span>Overtime count-up (+MM:SS)</span>
-          <button class="switch on" id="swOvertime" role="switch" aria-checked="true"></button>
-        </div>
-        <div class="toggle-row">
-          <span>Auto-start next phase</span>
-          <button class="switch" id="swAutoStart" role="switch" aria-checked="false"></button>
-        </div>
-        <div class="toggle-row">
-          <span>24-hour clock</span>
-          <button class="switch" id="sw24h" role="switch" aria-checked="false"></button>
-        </div>
-        <div class="toggle-row">
-          <span>Show clock seconds</span>
-          <button class="switch on" id="swSeconds" role="switch" aria-checked="true"></button>
-        </div>
-        <div class="toggle-row">
-          <span>Global hotkeys (Ctrl+Alt+Space/M/F)</span>
-          <button class="switch on" id="swHotkeys" role="switch" aria-checked="true"></button>
-        </div>
+        <div class="toggle-row"><span>Overtime count-up (+MM:SS)</span><button class="switch on" id="swOvertime" role="switch" aria-checked="true"></button></div>
+        <div class="toggle-row"><span>Auto-start next phase</span><button class="switch" id="swAutoStart" role="switch" aria-checked="false"></button></div>
+        <div class="toggle-row"><span>24-hour clock</span><button class="switch" id="sw24h" role="switch" aria-checked="false"></button></div>
+        <div class="toggle-row"><span>Show clock seconds</span><button class="switch on" id="swSeconds" role="switch" aria-checked="true"></button></div>
+        <div class="toggle-row"><span>Global hotkeys (Ctrl+Alt+Space/M/F)</span><button class="switch on" id="swHotkeys" role="switch" aria-checked="true"></button></div>
       </div>
 
       <div class="drawer-section">
@@ -410,14 +444,8 @@
             <button class="pill-mini" id="btnTestChime">Test</button>
           </div>
         </div>
-        <div class="ctrl-row">
-          <span>Chime Vol</span>
-          <input type="range" id="chimeVolRange" min="0" max="1" step="0.05" value="0.65" />
-        </div>
-        <div class="ctrl-row">
-          <span>Mini Opacity</span>
-          <input type="range" id="miniOpRange" min="0.45" max="1" step="0.03" value="0.94" />
-        </div>
+        <div class="ctrl-row"><span>Chime Vol</span><input type="range" id="chimeVolRange" min="0" max="1" step="0.05" value="0.65" /></div>
+        <div class="ctrl-row"><span>Mini Opacity</span><input type="range" id="miniOpRange" min="0.45" max="1" step="0.03" value="0.94" /></div>
         <div class="ctrl-row">
           <span>Mini Corner</span>
           <div class="seg" id="cornerSeg">
@@ -444,7 +472,6 @@
     </div>
   </aside>
 
-  <!-- Subtle Toast Notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="audio.js"></script>
