@@ -159,6 +159,7 @@ def _default_state() -> dict:
             "longBreakMin": 15,
             "roundsBeforeLong": 4,
             "autoStart": False,
+            "autoAudio": True,
             "overtime": True,
             "flowMode": False,
             "chime": "bowl",              # bowl | bell | tap | silent

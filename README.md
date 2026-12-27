@@ -4,73 +4,66 @@
 
 # FocusPane
 
-**A lightweight, 100% offline Pomodoro timer, desk clock, and stopwatch for Windows â€” featuring Liquid Glass, Nothing dot-matrix minimalism, realistic & anime live animated worlds, cursor-reactive micro-animations, and an expanded built-in music deck.**
+**A lightweight, 100% offline Pomodoro timer, desk clock, and stopwatch for Windows — featuring a squircle progress frame, pro Liquid Glass & Nothing OLED themes, live animated car/anime scenes, hover-expand Sound Deck, auto-matched ambient audio, and a Studio Settings modal.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-white.svg?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2011%20%2F%2010-0078D4?style=flat-square&logo=windows)](https://github.com/kushalmu/focuspane/releases)
-[![Offline](https://img.shields.io/badge/Offline-100%25-22c55e?style=flat-square)](#why-focuspane)
-[![Engine](https://img.shields.io/badge/Engine-WebView2%20(No%20Electron)-7c3aed?style=flat-square)](#why-focuspane)
+[![Offline](https://img.shields.io/badge/Offline-100%25-22c55e?style=flat-square)](#what-s-new-in-v120)
+[![Engine](https://img.shields.io/badge/Engine-WebView2%20(No%20Electron)-7c3aed?style=flat-square)](#what-s-new-in-v120)
 [![Latest Release](https://img.shields.io/github/v/release/kushalmu/focuspane?style=flat-square&color=f59e0b)](https://github.com/kushalmu/focuspane/releases/latest)
 
-![FocusPane â€” Rainy Coupe](assets/car-rain.jpg)
+![FocusPane — Rainy Coupe](assets/car-rain.jpg)
 
 </div>
 
 ---
 
-## Live Animated Worlds & Themes
+## Studio Settings & Live Previews
 
-Every scene pairs crisp widescreen artwork or minimalist shaders with **live 30 fps atmospheric overlays** (rain, drifting mist, volumetric sunbeams, falling petals, fireflies, pulsing taillights) and **smooth cursor-reactive parallax**:
-
-| **Anime Drift Â· DIN Display Font** | **Rainy Konbini Â· Editorial Serif** |
+| **Appearance & Live Stage Preview** | **Typography · 10 Offline Fonts** |
 | :---: | :---: |
-| ![Anime Drift](assets/car-drift.jpg) | ![Rainy Konbini](assets/konbini-rain.jpg) |
+| ![Studio Settings](assets/settings-studio.jpg) | ![Font Previews](assets/fonts-studio.jpg) |
 
-| **Forest Stream Â· Ultra Light** | **Samurai Mist Â· 7-Segment LCD** |
+| **Nothing Minimal · Dotted Squircle** | **Liquid Glass · Specular Squircle** |
 | :---: | :---: |
-| ![Forest Stream](assets/forest-stream.jpg) | ![Samurai Mist](assets/samurai-mist.jpg) |
+| ![Nothing Minimal](assets/nothing-minimal.jpg) | ![Liquid Glass](assets/liquid-glass.jpg) |
 
-| **Nothing Minimal Â· Dot-Matrix** | **Liquid Glass** |
+| **Bokeh Glass** | **Hover-Expand Sound Deck** |
 | :---: | :---: |
-| ![Nothing Minimal](assets/nothing-minimal.png) | ![Liquid Glass](assets/liquid-glass.png) |
+| ![Bokeh Glass](assets/bokeh-glass.jpg) | ![Sound Deck](assets/sound-deck.jpg) |
 
-| **Bokeh Glass** | **Ocean Sky** |
+| **Anime Drift** | **Forest Stream** |
 | :---: | :---: |
-| ![Bokeh Glass](assets/bokeh-glass.png) | ![Ocean Sky](assets/ocean-sky.png) |
+| ![Anime Drift](assets/car-drift.jpg) | ![Forest Stream](assets/forest-stream.jpg) |
 
-> **Bring Your Own Wallpaper:** Click **`+ Custom Image`** inside Customize to load any local JPG/PNG/WebP and layer live rain, mist, fireflies, or snow right on top!
+| **Rainy Konbini** | **Samurai Mist** |
+| :---: | :---: |
+| ![Rainy Konbini](assets/konbini-rain.jpg) | ![Samurai Mist](assets/samurai-mist.jpg) |
+
+> **Bring Your Own Wallpaper:** Click **`+ Custom Image`** inside Settings → Atmosphere to load any local JPG/PNG/WebP and layer live rain, mist, fireflies, or snow right on top!
 
 ---
 
 ## Download & Run (No Python Needed!)
 
-Grab the ready-to-run Windows build from the **[Latest Release (v1.1.0)](https://github.com/kushalmu/focuspane/releases/latest)**:
+Grab the ready-to-run Windows build from the **[Latest Release (v1.2.0)](https://github.com/kushalmu/focuspane/releases/latest)**:
 
 | Download | Best For |
 | --- | --- |
-| **`FocusPane.exe`** | Easiest â€” single standalone file, just double-click to launch! |
-| **`FocusPane-v1.1.0-windows-portable.zip`** | Fastest cold start (<1s) â€” unzip once and run `FocusPane.exe` |
+| **`FocusPane.exe`** | Easiest — single standalone file, just double-click to launch |
+| **`FocusPane-v1.2.0-windows-portable.zip`** | Fastest cold start (<1s) — unzip once and run `FocusPane.exe` |
 
 ### Requirements
-- Windows 11 (or Windows 10 with [Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) â€” pre-installed on Windows 11)
-
-### Run from Source *(Optional)*
-```powershell
-git clone https://github.com/kushalmu/focuspane.git
-cd focuspane
-.\Setup FocusPane.bat
-```
+- Windows 11 (or Windows 10 with [Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) — pre-installed on Windows 11)
 
 ---
 
-## What's New in v1.1.0
-- **Fixed Mini Window Crash** â€” All WinForms mutations (`TopMost`, `Size`, `Location`, `Opacity`) now marshal safely onto the UI thread with DPI-aware scaling & native `Form.Opacity`.
-- **Custom FocusPane Logo & `.ico`** â€” Bundled in the taskbar, titlebar, Customize drawer, and `FocusPane.exe`.
-- **5 Realistic & Anime Live Animated Wallpapers** â€” *Rainy Coupe*, *Anime Drift*, *Rainy Konbini*, *Forest Stream*, and *Samurai Mist*, plus **`+ Custom Image`** with selectable live FX overlays!
-- **Cursor-Reactive Micro-Animations** â€” Magnetic buttons, dynamic glass spotlight glare (`--mx`/`--my`), subtle 3D tilt on Liquid Glass cards, smooth wallpaper parallax, and glass click ripples *(toggleable in Customize)*.
-- **Expanded Music Deck** â€” Always-visible inline transport bar (`Prev` / `Play` / `Next` / `Mute` / `Sound Deck`), **6-channel procedural ambient mixer** (+ *Crickets* & *Fireplace*) with **one-click mood presets**, enhanced **Windows SMTC** track card, and **Local Library** with search, timestamps, volume, shuffle & 3-mode repeat.
-- **9 Minimal & Trendy Offline Fonts** â€” *Auto*, *Dot Matrix*, *7-Segment LCD*, *DIN Display (`Bahnschrift`)*, *Geometric*, *Editorial Serif*, *Ultra Light*, *Soft Rounded*, *Coder Mono*, and *Clean Bold Sans* â€” plus a **Digit Size** slider.
-- **Standalone `FocusPane.exe` & Portable `.zip` Releases** â€” zero Python install required!
+## What's New in v1.2.0
+- **Spacious Squircle Progress Frame** — Replaced the tight circular ring with a wide rounded-square perimeter track that cleanly fits `25:00`, `12:34:56`, Dot-Matrix, 7-Seg, and Serif digits, with a **dotted perimeter** in Nothing Minimal.
+- **Studio-Grade Theme Polish** — Cohesive dark glass surface layering, crisp navigation pills, sharper specular Liquid Glass edges, and clean OLED contrast across every scene.
+- **Two-Column Studio Settings Modal** — Sidebar navigation (`Appearance`, `Atmosphere`, `Typography`, `Audio`, `Timer`, `History`), persistent **live preview stage**, visual **theme cards**, and **live font preview cards** showing `25:00` in every typeface.
+- **Hover-Expand Sound Deck** — Hovering the bottom-left transport bar smoothly opens the 3-tab Sound Deck (with pin-open toggle & zero flicker).
+- **Auto-Matched Ambient Audio** — Switching themes or scenes smoothly fades into a matching offline soundscape (*Rainy Study*, *Night Drive*, *Forest Calm*, *Fireplace*, or *Deep Brown* — toggleable in Settings → Audio).
 
 ---
 
@@ -82,10 +75,11 @@ cd focuspane
 | In-window | `R` | Reset current timer |
 | In-window | `L` | Record stopwatch lap |
 | In-window | `1` / `2` / `3` | Switch mode (Pomodoro / Clock / Stopwatch) |
+| In-window | `S` | Open Studio Settings |
 | In-window | `T` | Cycle theme |
 | In-window | `M` | Toggle floating mini window |
 | In-window | `F` / `F11` | Toggle full-screen |
-| In-window | `Esc` | Close drawer / popover / exit full-screen |
+| In-window | `Esc` | Close modal / popover / exit full-screen |
 | Global *(toggleable)* | `Ctrl + Alt + Space` | Start / Pause from any app |
 | Global *(toggleable)* | `Ctrl + Alt + M` | Toggle floating mini window |
 | Global *(toggleable)* | `Ctrl + Alt + F` | Toggle full-screen |
@@ -94,5 +88,4 @@ cd focuspane
 
 ## License
 
-Released under the [MIT License](LICENSE). Contributions welcome â€” see [CONTRIBUTING.md](CONTRIBUTING.md).
-
+Released under the [MIT License](LICENSE). Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
