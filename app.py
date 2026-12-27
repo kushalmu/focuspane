@@ -141,17 +141,18 @@ dwmapi = ctypes.windll.dwmapi if sys.platform == "win32" else None
 def _default_state() -> dict:
     return {
         "settings": {
-            "theme": "scenic",            # nothing | bokeh | liquid | scenic
-            "scene": "car-rain",          # car-rain | car-drift | forest-mist | konbini-rain | forest-stream | samurai-mist | fog-drive | rainforest | ocean | dusk | custom
+            "theme": "aura",              # aura | rainy-window | cozy-library | fuji-dusk | zen
+            "scene": "aurora",            # aurora | matcha | peach | nordic | velvet | zen-paper | zen-graphite | zen-oled | custom
             "customWallpaper": "",
-            "customOverlay": "rain-mist", # none | rain | fog | fireflies | snow | rain-mist
+            "customOverlay": "rain-glass", # none | rain-glass | mist | petals | motes | snow
             "accent": "#ffffff",
             "fontStyle": "auto",          # auto | dot | seg | bahnschrift | geometric | serif | light | rounded | mono | sans
             "digitScale": 1.0,            # 0.72..1.25
-            "glassBlur": 18,              # 0..32 px
+            "glassBlur": 20,              # 0..32 px
             "glassOpacity": 0.14,         # 0.04..0.44
             "motion": "full",             # full | reduced | still
-            "cursorFx": True,             # parallax + magnetic + spotlight sheen + click ripple
+            "cursorFx": True,             # ambient bloom + magnetic + tilt + spotlight + ripple
+            "hoverReveal": True,          # fade chrome smoothly on idle for pure zen focus
             "clock24h": False,
             "showSeconds": True,
             "focusMin": 25,
@@ -159,7 +160,7 @@ def _default_state() -> dict:
             "longBreakMin": 15,
             "roundsBeforeLong": 4,
             "autoStart": False,
-            "autoAudio": True,
+            "autoAudio": False,           # STRICTLY opt-in (off by default!)
             "overtime": True,
             "flowMode": False,
             "chime": "bowl",              # bowl | bell | tap | silent
