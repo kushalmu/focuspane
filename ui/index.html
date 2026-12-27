@@ -8,8 +8,26 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="theme-aura scene-aurora font-auto motion-full cursor-fx-on hover-reveal-on" data-mode="pomodoro">
-  <!-- Full-Bleed Animated Canvas -->
+  <!-- GPU-Composited Aura Mesh Layer (zero canvas gradient cost!) -->
+  <div id="auraLayer" class="aura-layer" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <!-- Full-Bleed Animated 60fps Canvas -->
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
+  <!-- Creative Nothing OS Glyph Light Ring Overlay -->
+  <div class="nothing-glyph" id="nothingGlyph" aria-hidden="true">
+    <svg viewBox="0 0 600 600" class="glyph-svg">
+      <circle cx="300" cy="300" r="248" class="gl-track" />
+      <circle cx="300" cy="300" r="248" class="gl-progress" id="glyphProgress" pathLength="100" />
+      <path d="M 110 170 A 232 232 0 0 1 175 108" class="gl-seg gl-seg-a" />
+      <path d="M 425 108 A 232 232 0 0 1 490 170" class="gl-seg gl-seg-b" />
+      <path d="M 175 492 A 232 232 0 0 1 110 430" class="gl-seg gl-seg-c" />
+      <path d="M 490 430 A 232 232 0 0 1 425 492" class="gl-seg gl-seg-d" />
+      <circle cx="300" cy="300" r="266" class="gl-ticks" />
+    </svg>
+    <div class="gl-meta gl-meta-tl">SYS // <span id="glyphCode">01</span></div>
+    <div class="gl-meta gl-meta-tr"><i class="gl-rec-dot" id="glyphRecDot"></i><span id="glyphState">STANDBY</span></div>
+    <div class="gl-meta gl-meta-bl">MATRIX 60FPS</div>
+    <div class="gl-meta gl-meta-br" id="glyphPct">100%</div>
+  </div>
 
   <!-- Open Zen Canvas Shell -->
   <div id="app" class="app-shell">
@@ -216,9 +234,12 @@
       <!-- Whisper-quiet Theme Quick Dots -->
       <div class="theme-dots" id="themeDots" aria-label="Quick switch theme">
         <button class="td-btn active" data-qtheme="aura" title="Aura Gradients"><i class="td-aura"></i></button>
+        <button class="td-btn" data-qtheme="nothing" title="Nothing OS Glyph"><i class="td-nothing"></i></button>
         <button class="td-btn" data-qtheme="rainy-window" title="Rainy Window"><i class="td-rain"></i></button>
-        <button class="td-btn" data-qtheme="cozy-library" title="Cozy Library"><i class="td-lib"></i></button>
+        <button class="td-btn" data-qtheme="rainforest" title="Rainforest Dawn"><i class="td-forest"></i></button>
+        <button class="td-btn" data-qtheme="dark-samurai" title="Dark Samurai"><i class="td-samurai"></i></button>
         <button class="td-btn" data-qtheme="fuji-dusk" title="Mt. Fuji Dusk"><i class="td-fuji"></i></button>
+        <button class="td-btn" data-qtheme="cozy-library" title="Cozy Library"><i class="td-lib"></i></button>
         <button class="td-btn" data-qtheme="zen" title="Zen Minimal"><i class="td-zen"></i></button>
       </div>
 
@@ -267,7 +288,7 @@
         <button class="sm-nav-btn" data-stab="timer"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9.5 3h5"/></svg><span>Timer</span></button>
         <button class="sm-nav-btn" data-stab="history"><svg viewBox="0 0 24 24" class="ico"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/></svg><span>History</span></button>
       </div>
-      <div class="sm-sidebar-foot">100% Offline · v2.0</div>
+      <div class="sm-sidebar-foot">100% Offline · v2.1</div>
     </nav>
 
     <div class="sm-main">
@@ -295,10 +316,13 @@
             <button class="text-link" id="btnCustomWallpaper">+ Custom Image</button>
           </div>
           <div class="theme-pro-grid" id="themeGrid">
-            <button class="theme-pro-card" data-theme="aura"><div class="tpc-art tpc-aura"><span>25:00</span></div><div class="tpc-info"><strong>Aura Gradients</strong><span>Breathing mesh colors</span></div></button>
-            <button class="theme-pro-card" data-theme="rainy-window"><div class="tpc-art tpc-rain"><span>25:00</span></div><div class="tpc-info"><strong>Rainy Window</strong><span>Sliding glass droplets</span></div></button>
+            <button class="theme-pro-card" data-theme="nothing"><div class="tpc-art tpc-nothing"><span>25:00</span><i class="tpc-ndot"></i></div><div class="tpc-info"><strong>Nothing OS</strong><span>Glyph rings &amp; dot-wave</span></div></button>
+            <button class="theme-pro-card" data-theme="aura"><div class="tpc-art tpc-aura"><span>25:00</span></div><div class="tpc-info"><strong>Aura Gradients</strong><span>Silky GPU mesh colors</span></div></button>
+            <button class="theme-pro-card" data-theme="rainy-window"><div class="tpc-art tpc-rain"><span>25:00</span></div><div class="tpc-info"><strong>Rainy Window</strong><span>Expressive glass drops</span></div></button>
+            <button class="theme-pro-card" data-theme="rainforest"><div class="tpc-art tpc-forest"><span>25:00</span></div><div class="tpc-info"><strong>Rainforest</strong><span>Waterfall, rays &amp; mist</span></div></button>
+            <button class="theme-pro-card" data-theme="dark-samurai"><div class="tpc-art tpc-samurai"><span>25:00</span></div><div class="tpc-info"><strong>Dark Samurai</strong><span>Embers, rain &amp; leaves</span></div></button>
+            <button class="theme-pro-card" data-theme="fuji-dusk"><div class="tpc-art tpc-fuji"><span>25:00</span></div><div class="tpc-info"><strong>Mt. Fuji Dusk</strong><span>Parallax sakura &amp; mist</span></div></button>
             <button class="theme-pro-card" data-theme="cozy-library"><div class="tpc-art tpc-lib"><span>25:00</span></div><div class="tpc-info"><strong>Cozy Library</strong><span>Lamp glow &amp; tea steam</span></div></button>
-            <button class="theme-pro-card" data-theme="fuji-dusk"><div class="tpc-art tpc-fuji"><span>25:00</span></div><div class="tpc-info"><strong>Mt. Fuji Dusk</strong><span>Lake &amp; sakura petals</span></div></button>
             <button class="theme-pro-card" data-theme="zen"><div class="tpc-art tpc-zen"><span>25:00</span></div><div class="tpc-info"><strong>Zen Minimal</strong><span>Paper, Graphite &amp; OLED</span></div></button>
           </div>
 
@@ -330,6 +354,7 @@
                 <option value="petals">Sakura Petals</option>
                 <option value="motes">Golden Motes</option>
                 <option value="snow">Soft Snow</option>
+                <option value="embers">Crimson Embers</option>
                 <option value="none">Parallax Only</option>
               </select>
             </div>

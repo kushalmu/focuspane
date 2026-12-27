@@ -1,23 +1,29 @@
-/* FocusPane v2.0 — Open Zen Canvas, Rolling Digits, Hover-Reveal & Opt-In Audio */
+/* FocusPane v2.1 — Apple StandBy × Nothing OS, 60fps Live Scenes & Opt-In Audio */
 (function () {
-  const THEMES = ["aura", "rainy-window", "cozy-library", "fuji-dusk", "zen"];
+  const THEMES = ["aura", "nothing", "rainy-window", "rainforest", "dark-samurai", "fuji-dusk", "cozy-library", "zen"];
   const OPACITY_STEPS = [1.0, 0.88, 0.72, 0.56];
   const FONT_CLASSES = ["auto", "dot", "seg", "bahnschrift", "geometric", "serif", "light", "rounded", "mono", "sans"];
 
   // Strictly opt-in theme → ambient sound mapping (only fires when user enables autoAudio!)
   const THEME_AUDIO_MAP = {
     "aura":         "deep-brown",
+    "nothing":      "deep-brown",
     "rainy-window": "rainy-study",
-    "cozy-library": "cozy-fire",
+    "rainforest":   "forest-calm",
+    "dark-samurai": "night-drive",
     "fuji-dusk":    "forest-calm",
+    "cozy-library": "cozy-fire",
     "zen":          "deep-brown",
     "custom":       "rainy-study",
   };
   const THEME_LABELS = {
     "aura": "Aura Gradients",
+    "nothing": "Nothing OS",
     "rainy-window": "Rainy Window",
-    "cozy-library": "Cozy Library",
+    "rainforest": "Rainforest",
+    "dark-samurai": "Dark Samurai",
     "fuji-dusk": "Mt. Fuji Dusk",
+    "cozy-library": "Cozy Library",
     "zen": "Zen Minimal",
     "custom": "Custom Image",
   };
@@ -156,6 +162,10 @@
     deckStatusDot: $("deckStatusDot"),
     deckHeading: $("deckHeading"),
     btnPinMusic: $("btnPinMusic"),
+    glyphProgress: $("glyphProgress"),
+    glyphCode: $("glyphCode"),
+    glyphState: $("glyphState"),
+    glyphPct: $("glyphPct"),
     drawer: $("drawer"),
     drawerBackdrop: $("drawerBackdrop"),
     toast: $("toast"),
@@ -197,34 +207,47 @@
   }
   function fmtSec(sec) { return !isFinite(sec) || sec < 0 ? "0:00" : `${Math.floor(sec / 60)}:${pad2(sec % 60)}`; }
 
-  /* Per-character vertical rolling digit renderer (tactile, zero flicker!) */
-  function renderRolling(container, text) {
+  /* Apple StandBy Dual-Slot Odometer Digit Renderer (zero blur, buttery 60fps!) */
+  function renderRolling(container, text, dir = "down") {
     if (!container) return;
     const str = String(text);
     if (container._rdText === str) return;
     if (container.children.length !== str.length) {
-      container.innerHTML = [...str].map((ch) => `<span class="rd-slot" data-ch="${ch}">${ch}</span>`).join("");
+      container.innerHTML = [...str].map((ch) => `<span class="rd-slot" data-ch="${ch}"><span class="rd-cur">${ch}</span></span>`).join("");
       container._rdText = str;
       return;
     }
+    const cls = dir === "up" ? "roll-up" : "roll-down";
     for (let i = 0; i < str.length; i++) {
       const slot = container.children[i];
-      if (slot.getAttribute("data-ch") !== str[i]) {
+      const prev = slot.getAttribute("data-ch");
+      if (prev !== str[i]) {
         slot.setAttribute("data-ch", str[i]);
-        slot.textContent = str[i];
-        slot.classList.remove("rd-flip");
+        slot.classList.remove("roll-down", "roll-up");
+        slot.innerHTML = `<span class="rd-old rd-out">${prev}</span><span class="rd-cur rd-in">${str[i]}</span>`;
         void slot.offsetWidth;
-        slot.classList.add("rd-flip");
+        slot.classList.add(cls);
       }
     }
     container._rdText = str;
   }
 
-  function setTimeNode(sansEl, dotEl, text) {
+  function setTimeNode(sansEl, dotEl, text, dir = "down") {
     const f = state.settings.fontStyle;
     if (f === "dot") window.DotMatrix.render(dotEl, text);
     else if (f === "seg") window.DotMatrix.renderSeg(dotEl, text);
-    else renderRolling(sansEl, text);
+    else renderRolling(sansEl, text, dir);
+  }
+
+  function syncGlyph(progress, label, active) {
+    if (el.glyphProgress) {
+      const p = Math.max(0, Math.min(1, progress ?? 1));
+      el.glyphProgress.style.strokeDashoffset = `${(100 * (1 - p)).toFixed(2)}`;
+      if (el.glyphPct) el.glyphPct.textContent = `${Math.round(p * 100)}%`;
+    }
+    if (el.glyphState && label) el.glyphState.textContent = label.toUpperCase();
+    if (el.glyphCode) el.glyphCode.textContent = state.mode === "pomodoro" ? `0${state.round}` : state.mode === "clock" ? "CLK" : "SW";
+    sceneEngine.setTimerState({ progress, active });
   }
 
   // --- Opt-in Ambient Audio Presets ---
@@ -335,7 +358,10 @@
         nordic: "radial-gradient(circle at 22% 30%, #6488a8, transparent 60%), radial-gradient(circle at 80% 72%, #3a526e, transparent 58%), #0d131a",
         velvet: "radial-gradient(circle at 22% 30%, #8b5cf6, transparent 60%), radial-gradient(circle at 80% 72%, #431a80, transparent 58%), #0c0816",
       }[s.scene] || "radial-gradient(circle at 22% 30%, #10b981, transparent 60%), radial-gradient(circle at 80% 72%, #4338ca, transparent 58%), #060d18",
+      "nothing": "radial-gradient(circle, rgba(255,255,255,0.18) 1px, transparent 1.2px) 0 0/10px 10px, #050506",
       "rainy-window": "url('wallpapers/rainy-window.jpg') center/cover",
+      "rainforest": "url('wallpapers/rainforest.jpg') center/cover",
+      "dark-samurai": "url('wallpapers/dark-samurai.jpg') center/cover",
       "cozy-library": "url('wallpapers/cozy-library.jpg') center/cover",
       "fuji-dusk": "linear-gradient(180deg, #161d40, #a86b7a 72%, #262240 73%)",
       "zen": s.scene === "zen-paper" ? "#f2eee6" : s.scene === "zen-oled" ? "#000000" : "#181b21",
@@ -344,7 +370,7 @@
     pv.style.background = bgMap[s.theme] || bgMap.aura;
     const isLight = s.theme === "zen" && s.scene === "zen-paper";
     tm.style.color = isLight ? "#1d1c1a" : "#ffffff";
-    ln.style.background = isLight ? "#1d1c1a" : s.accent;
+    ln.style.background = s.theme === "nothing" ? "#d71921" : (isLight ? "#1d1c1a" : s.accent);
 
     const sub = (s.theme === "aura" || s.theme === "zen") && SCENE_LABELS[s.scene] ? ` · ${SCENE_LABELS[s.scene]}` : "";
     $("smpLabel").textContent = `${THEME_LABELS[s.theme] || s.theme}${sub}`;
@@ -504,22 +530,28 @@
         ? (state.phase === "focus" ? "Focusing" : state.phase === "short" ? "Short Break" : "Long Break")
         : (state.remainingMs < state.totalMs ? "Paused" : (state.phase === "focus" ? `Round ${state.round}` : state.phase === "short" ? "Recharge" : "Long Rest"));
     }
-    setTimeNode(el.pomoTimeSans, el.pomoTimeDot, text);
+    const dir = (state.phase === "flow" || state.overtime) ? "up" : "down";
+    setTimeNode(el.pomoTimeSans, el.pomoTimeDot, text, dir);
     el.pomoStatusBadge.textContent = badge;
     el.body.classList.toggle("is-overtime", state.overtime);
     el.pomoProgressFill.style.transform = `scaleX(${progress.toFixed(4)})`;
-    if (state.mode === "pomodoro") updateMiniView(text, progress, badge);
+    if (state.mode === "pomodoro") {
+      updateMiniView(text, progress, badge);
+      syncGlyph(progress, badge, state.running);
+    }
   }
 
   function togglePomodoro() {
     if (state.running) {
       state.running = false; el.body.classList.remove("timer-running");
       el.pomoStartLabel.textContent = "Resume";
+      sceneEngine.pulse(0.6, false);
       if (state.overtime) { logCompletedSession(state.phase, (state.totalMs + state.elapsedMs) / 60000); state.overtime = false; state.elapsedMs = 0; }
     } else {
       state.running = true; state.lastTick = performance.now();
       if (!state.sessionStartMs) state.sessionStartMs = Date.now();
       el.body.classList.add("timer-running"); el.pomoStartLabel.textContent = "Pause";
+      sceneEngine.pulse(1.0, state.settings.theme === "nothing");
     }
     renderPomodoro(); updateMiniView();
   }
@@ -579,18 +611,21 @@
     let ampm = "";
     if (!state.settings.clock24h) { ampm = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; }
     const text = state.settings.showSeconds ? `${pad2(h)}:${pad2(m)}:${pad2(s)}` : `${pad2(h)}:${pad2(m)}`;
-    setTimeNode(el.clockTimeSans, el.clockTimeDot, text);
+    setTimeNode(el.clockTimeSans, el.clockTimeDot, text, "up");
     el.clockAmpm.textContent = ampm; el.clockAmpm.style.display = ampm ? "inline" : "none";
     el.clockDate.textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }).toUpperCase();
     const pct = (now.getHours() * 60 + m) / 1440;
     el.clockProgressFill.style.transform = `scaleX(${pct.toFixed(4)})`;
     el.dayProgressLabel.textContent = `DAY ${Math.round(pct * 100)}%`;
-    if (state.mode === "clock") updateMiniView(`${pad2(h)}:${pad2(m)}`, pct, ampm || "CLOCK");
+    if (state.mode === "clock") {
+      updateMiniView(`${pad2(h)}:${pad2(m)}`, pct, ampm || "CLOCK");
+      syncGlyph(pct, ampm || "CLOCK", true);
+    }
   }
 
   function toggleStopwatch() {
-    if (state.swRunning) { state.swRunning = false; el.swStartLabel.textContent = "Resume"; el.body.classList.remove("timer-running"); }
-    else { state.swRunning = true; state.swLastTick = performance.now(); el.swStartLabel.textContent = "Pause"; el.body.classList.add("timer-running"); }
+    if (state.swRunning) { state.swRunning = false; el.swStartLabel.textContent = "Resume"; el.body.classList.remove("timer-running"); sceneEngine.pulse(0.6); }
+    else { state.swRunning = true; state.swLastTick = performance.now(); el.swStartLabel.textContent = "Pause"; el.body.classList.add("timer-running"); sceneEngine.pulse(1.0, state.settings.theme === "nothing"); }
     updateMiniView();
   }
   function resetStopwatch() {
@@ -601,6 +636,7 @@
   function addLap() {
     if (state.swElapsedMs < 50) return;
     state.laps.unshift(state.swElapsedMs);
+    sceneEngine.pulse(0.55);
     const chip = document.createElement("span"); chip.className = "lap-chip";
     chip.innerHTML = `<b>#${state.laps.length}</b>${fmtMSFloor(state.swElapsedMs)}.${pad2(Math.floor((state.swElapsedMs % 1000) / 10))}`;
     el.lapsList.prepend(chip);
@@ -608,10 +644,13 @@
   function renderStopwatch() {
     const text = fmtMSFloor(state.swElapsedMs);
     const pct = (state.swElapsedMs % 60000) / 60000;
-    setTimeNode(el.swTimeSans, el.swTimeDot, text);
+    setTimeNode(el.swTimeSans, el.swTimeDot, text, "up");
     el.swMs.textContent = `.${pad2(Math.floor((state.swElapsedMs % 1000) / 10))}`;
     el.swProgressFill.style.transform = `scaleX(${pct.toFixed(4)})`;
-    if (state.mode === "stopwatch") updateMiniView(text, pct, state.swRunning ? "RUNNING" : "STOPWATCH");
+    if (state.mode === "stopwatch") {
+      updateMiniView(text, pct, state.swRunning ? "RUNNING" : "STOPWATCH");
+      syncGlyph(pct, state.swRunning ? "RUNNING" : "STOPWATCH", state.swRunning);
+    }
   }
 
   function updateMiniView(timeText, progress, label) {
@@ -621,22 +660,29 @@
     el.miniPlayIcon.innerHTML = (state.mode === "stopwatch" ? state.swRunning : state.running) ? ICON_PAUSE : ICON_PLAY;
   }
 
-  setInterval(() => {
-    const now = performance.now();
+  /* Smooth rAF-synced timer loop (60fps silk progress line & Glyph ring!) */
+  let _lastTimerRaf = 0;
+  function timerLoop(now) {
+    requestAnimationFrame(timerLoop);
+    if (document.hidden || state.settings.motion === "still" && (now - _lastTimerRaf) < 200) return;
+    _lastTimerRaf = now;
     if (state.running) {
-      const dt = now - state.lastTick; state.lastTick = now;
+      const dt = Math.max(0, Math.min(now - state.lastTick, 250));
+      state.lastTick = now;
       if (state.phase === "flow" || state.overtime) { state.elapsedMs += dt; renderPomodoro(); }
       else {
         state.remainingMs -= dt;
-        if (state.remainingMs <= 0) { state.remainingMs = 0; onPhaseComplete(); }
+        if (state.remainingMs <= 0) { state.remainingMs = 0; sceneEngine.pulse(1.3, true); onPhaseComplete(); }
         else renderPomodoro();
       }
     }
     if (state.swRunning) {
-      const dt = now - state.swLastTick; state.swLastTick = now;
+      const dt = Math.max(0, Math.min(now - state.swLastTick, 250));
+      state.swLastTick = now;
       state.swElapsedMs += dt; renderStopwatch();
     }
-  }, 100);
+  }
+  requestAnimationFrame(timerLoop);
   setInterval(renderClock, 500);
 
   // --- Music Deck Sync ---
