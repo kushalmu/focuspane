@@ -4,9 +4,9 @@
  */
 (function () {
   const OPACITY_STEPS = [1.0, 0.88, 0.72, 0.56];
-  const FONT_CLASSES = ["auto", "dot", "pixel", "fearica", "editorial", "enegma", "nugget", "oline", "seg", "bahnschrift", "mono", "light"];
+  const FONT_CLASSES = ["auto", "doto", "dot", "silkscreen", "pixelify", "pixel", "fearica", "orbitron", "editorial", "enegma", "defloria", "choed", "nugget", "oline", "fagor", "dotgothic", "seg", "bahnschrift", "mono", "light"];
   const APPLE_SCENES = ["midnight", "aurora", "amber", "polar", "velvet"];
-  const PRESET_LABELS = { "rainy-study": "Rainy Study", "night-drive": "Midnight Hum", "forest-calm": "Forest Calm", "cozy-fire": "Fireplace", "deep-brown": "Deep Brown", "silence": "Silence" };
+  const PRESET_LABELS = { "cosmic": "Cosmic Space", "ocean": "Ocean Waves", "cafe": "Cozy Café", "rainy-study": "Rainy Study", "night-drive": "Midnight Hum", "forest-calm": "Forest Calm", "cozy-fire": "Fireplace", "deep-brown": "Deep Brown", "silence": "Silence" };
   const THEME_AUDIO_MAP = { "nothing": "deep-brown", "apple": "deep-brown", "custom": "rainy-study" };
   const PLAY_PATHS = {
     play:  ["M6 4 L12 8 L12 16 L6 20 Z", "M12 8 L20 12 L20 12 L12 16 Z"],
@@ -74,6 +74,7 @@
       accent: "#ffffff",
       fontStyle: "auto",
       digitScale: 1.0,
+      timerOffsets: {},
       motion: "full",
       cursorFx: true,
       hoverReveal: true,
@@ -94,7 +95,7 @@
       musicTab: "ambient",
       localFolder: "",
       localVolume: 0.85,
-      ambient: { rain: 0, forest: 0, brown: 0, thunder: 0, crickets: 0, fire: 0, master: 0.6 },
+      ambient: { rain: 0, forest: 0, brown: 0, thunder: 0, crickets: 0, fire: 0, ocean: 0, cafe: 0, wind: 0, space: 0, master: 0.6 },
     },
   };
 
@@ -158,6 +159,7 @@
     smScrollShade: $("smScrollShade"),
     smNavInd: $("smNavInd"),
     toastStack: $("toastStack"),
+    themeVeil: $("themeVeil"),
     localAudio: $("localAudio"),
   };
 
@@ -424,6 +426,35 @@
     }
   }
 
+  /* =============================================================
+   * CINEMATIC THEME TRANSITION (Aperture Veil + Invisible Swap!)
+   * ============================================================= */
+  let _switchTimer = null;
+  function transitionTheme(patch, afterToast) {
+    if (state.settings.motion === "still" || !el.themeVeil) {
+      queueSave(patch); applySettings(); maybeAutoAudio();
+      if (afterToast) toast(afterToast);
+      return;
+    }
+    clearTimeout(_switchTimer);
+    el.themeVeil.classList.add("sweeping");
+    el.body.classList.remove("theme-switching");
+    void el.body.offsetWidth;
+    el.body.classList.add("theme-switching");
+    _switchTimer = setTimeout(() => {
+      queueSave(patch);
+      applySettings();
+      maybeAutoAudio();
+      if (afterToast) toast(afterToast);
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          el.themeVeil.classList.remove("sweeping");
+          setTimeout(() => el.body.classList.remove("theme-switching"), 420);
+        }, 70);
+      });
+    }, 200);
+  }
+
   function renderPackUI() {
     const grid = $("packGrid");
     const dots = $("themeDots");
@@ -441,20 +472,20 @@
           </button>`;
         }).join("");
         grid.querySelectorAll("[data-theme]").forEach((btn) => btn.addEventListener("click", () => {
-          queueSave({ theme: btn.dataset.theme }); applySettings(); maybeAutoAudio();
+          transitionTheme({ theme: btn.dataset.theme });
         }));
       }
     }
     if (dots) {
       let html = `<button class="td-btn${state.settings.theme === "nothing" ? " active" : ""}" data-qtheme="nothing" title="Nothing OS"><i class="td-nothing"></i></button>`;
       html += `<button class="td-btn${state.settings.theme === "apple" ? " active" : ""}" data-qtheme="apple" title="Apple StandBy"><i class="td-apple"></i></button>`;
-      state.wallpaperPack.slice(0, 7).forEach((item) => {
+      state.wallpaperPack.slice(0, 9).forEach((item) => {
         const st = item.previewUrl ? `style="background:url('${item.previewUrl}') center/cover"` : "";
         html += `<button class="td-btn${state.settings.theme === item.id ? " active" : ""}" data-qtheme="${item.id}" title="${item.title}"><i class="td-pack" ${st}></i></button>`;
       });
       dots.innerHTML = html;
       dots.querySelectorAll("[data-qtheme]").forEach((b) => b.addEventListener("click", () => {
-        queueSave({ theme: b.dataset.qtheme }); applySettings(); maybeAutoAudio();
+        transitionTheme({ theme: b.dataset.qtheme });
       }));
     }
   }
@@ -515,8 +546,16 @@
     el.body.classList.toggle("hover-reveal-on", !!s.hoverReveal);
     if (!s.hoverReveal) el.body.classList.remove("chrome-idle");
 
+    const isSamuraiFlowers = s.theme.toLowerCase().includes("samurai-in-white-flowers");
+    el.body.classList.toggle("pack-samurai-flowers", isSamuraiFlowers);
+
+    const offsets = s.timerOffsets || {};
+    const defaultY = isSamuraiFlowers ? -17 : 0;
+    const curY = typeof offsets[s.theme] === "number" ? offsets[s.theme] : defaultY;
     document.documentElement.style.setProperty("--accent", s.accent);
     document.documentElement.style.setProperty("--digit-scale", String(s.digitScale || 1));
+    document.documentElement.style.setProperty("--timer-y", `${curY}vh`);
+    if ($("timerYRange")) $("timerYRange").value = String(curY);
 
     applyWallpaperMedia(s.theme);
     sceneEngine.configure({ theme: s.theme, scene: s.scene, motion: s.motion, cursorFx: !!s.cursorFx });
@@ -627,9 +666,18 @@
   }
 
   function setMusicTab(tab) {
+    const order = ["ambient", "system", "local"];
+    const prevIdx = order.indexOf(state.musicTab);
+    const nextIdx = order.indexOf(tab);
+    const fromLeft = nextIdx < prevIdx;
     state.musicTab = tab;
     document.querySelectorAll(".m-tab").forEach((b) => b.classList.toggle("active", b.dataset.mtab === tab));
-    document.querySelectorAll(".m-pane").forEach((p) => p.classList.toggle("active", p.dataset.mpane === tab));
+    document.querySelectorAll(".m-pane").forEach((p) => {
+      const active = p.dataset.mpane === tab;
+      p.classList.remove("from-left");
+      p.classList.toggle("active", active);
+      if (active && fromLeft) p.classList.add("from-left");
+    });
     if (tab === "system") refreshSMTC(true);
     syncIndicators(); syncPlayerDisplay(); queueSave({ musicTab: tab });
   }
@@ -897,9 +945,9 @@
   function cycleTheme() {
     const ids = allThemeIds();
     const next = ids[(ids.indexOf(state.settings.theme) + 1) % ids.length];
-    queueSave({ theme: next }); applySettings(); maybeAutoAudio();
     const pk = getPackItem(next);
-    toast(next === "nothing" ? "Nothing OS" : next === "apple" ? "Apple StandBy" : (pk ? pk.title : "Theme"));
+    const label = next === "nothing" ? "Nothing OS" : next === "apple" ? "Apple StandBy" : (pk ? pk.title : "Theme");
+    transitionTheme({ theme: next }, label);
   }
 
   window.__focusPaneHotkey = (action) => {
@@ -986,8 +1034,8 @@
     });
 
     // Settings Controls
-    document.querySelectorAll(".theme-orig-grid .theme-pro-card").forEach((b) => b.addEventListener("click", () => { queueSave({ theme: b.dataset.theme }); applySettings(); maybeAutoAudio(); }));
-    document.querySelectorAll(".v-pill").forEach((b) => b.addEventListener("click", () => { queueSave({ scene: b.dataset.scene }); applySettings(); }));
+    document.querySelectorAll(".theme-orig-grid .theme-pro-card").forEach((b) => b.addEventListener("click", () => { transitionTheme({ theme: b.dataset.theme }); }));
+    document.querySelectorAll(".v-pill").forEach((b) => b.addEventListener("click", () => { transitionTheme({ scene: b.dataset.scene }); }));
     $("btnImportPack").addEventListener("click", async () => {
       if (!api()) return;
       toast("Importing wallpaper pack...");
@@ -1001,6 +1049,12 @@
     });
     document.querySelectorAll(".fp-card").forEach((b) => b.addEventListener("click", () => { queueSave({ fontStyle: b.dataset.font }); applySettings(); }));
     $("digitScaleRange").addEventListener("input", (e) => { queueSave({ digitScale: Number(e.target.value) }); applySettings(); });
+    $("timerYRange").addEventListener("input", (e) => {
+      const y = Number(e.target.value);
+      const offsets = Object.assign({}, state.settings.timerOffsets || {}, { [state.settings.theme]: y });
+      document.documentElement.style.setProperty("--timer-y", `${y}vh`);
+      queueSave({ timerOffsets: offsets });
+    });
     document.querySelectorAll(".swatch").forEach((b) => b.addEventListener("click", () => { queueSave({ accent: b.dataset.accent }); applySettings(); }));
     $("accentPicker").addEventListener("input", (e) => { queueSave({ accent: e.target.value }); applySettings(); });
     document.querySelectorAll("#motionSeg button").forEach((b) => b.addEventListener("click", () => { queueSave({ motion: b.dataset.motion }); applySettings(); }));
@@ -1055,6 +1109,15 @@
     initCursorAndSprings();
     initInterruptibleDrawer();
     bindEvents();
+
+    // Render live real SVG previews inside Typography Studio cards!
+    document.querySelectorAll("[data-svgprev]").forEach((elPrev) => {
+      const k = elPrev.dataset.svgprev;
+      if (k === "dot") window.DotMatrix.render(elPrev, "25:00");
+      else if (k === "pixel") window.DotMatrix.renderPixel(elPrev, "25:00");
+      else if (k === "fearica") window.DotMatrix.renderFearica(elPrev, "25:00");
+      else if (k === "seg") window.DotMatrix.renderSeg(elPrev, "25:00");
+    });
 
     if (api()) {
       try {

@@ -195,6 +195,9 @@
 
             <div class="m-pane active" data-mpane="ambient">
               <div class="preset-chips">
+                <button class="p-chip tactile" data-preset="cosmic">Cosmic</button>
+                <button class="p-chip tactile" data-preset="ocean">Ocean</button>
+                <button class="p-chip tactile" data-preset="cafe">Café</button>
                 <button class="p-chip tactile" data-preset="rainy-study">Rain</button>
                 <button class="p-chip tactile" data-preset="forest-calm">Forest</button>
                 <button class="p-chip tactile" data-preset="cozy-fire">Fire</button>
@@ -202,8 +205,12 @@
                 <button class="p-chip tactile" data-preset="night-drive">Night</button>
                 <button class="p-chip tactile" data-preset="silence">Off</button>
               </div>
-              <div class="amb-grid">
+              <div class="amb-grid amb-grid-2col">
                 <div class="amb-row"><span>Rain</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="rain" /></div>
+                <div class="amb-row"><span>Ocean</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="ocean" /></div>
+                <div class="amb-row"><span>Café</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="cafe" /></div>
+                <div class="amb-row"><span>Wind</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="wind" /></div>
+                <div class="amb-row"><span>Space</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="space" /></div>
                 <div class="amb-row"><span>Forest</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="forest" /></div>
                 <div class="amb-row"><span>Brown</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="brown" /></div>
                 <div class="amb-row"><span>Thunder</span><input type="range" min="0" max="1" step="0.02" value="0" data-amb="thunder" /></div>
@@ -335,7 +342,7 @@
         <button class="sm-nav-btn" data-stab="timer"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9.5 3h5"/></svg><span>Timer</span></button>
         <button class="sm-nav-btn" data-stab="history"><svg viewBox="0 0 24 24" class="ico"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/></svg><span>History</span></button>
       </div>
-      <div class="sm-sidebar-foot">100% Offline · v3.0</div>
+      <div class="sm-sidebar-foot">100% Offline · v4.0</div>
     </nav>
 
     <div class="sm-main">
@@ -418,23 +425,30 @@
 
         <!-- TAB: TYPOGRAPHY -->
         <section class="sm-pane" data-spane="typography">
-          <div class="sec-title">Creative Display Fonts (100% Offline)</div>
+          <div class="sec-title">Creative Display Fonts (18 · 100% Offline)</div>
           <div class="font-preview-grid" id="fontPreviewGrid">
+            <button class="fp-card spot-card tactile" data-font="doto"><b class="fp-sample fp-doto">25:00</b><span>Nothing Doto (Real)</span></button>
+            <button class="fp-card spot-card tactile" data-font="dot"><b class="fp-sample fp-svg-prev" data-svgprev="dot">25:00</b><span>Nothing LED (SVG)</span></button>
+            <button class="fp-card spot-card tactile" data-font="silkscreen"><b class="fp-sample fp-silkscreen">25:00</b><span>Matrix Pixel (Real)</span></button>
+            <button class="fp-card spot-card tactile" data-font="pixelify"><b class="fp-sample fp-pixelify">25:00</b><span>Pixelify Cyber</span></button>
+            <button class="fp-card spot-card tactile" data-font="pixel"><b class="fp-sample fp-svg-prev" data-svgprev="pixel">25:00</b><span>Block Pixel (SVG)</span></button>
+            <button class="fp-card spot-card tactile" data-font="fearica"><b class="fp-sample fp-svg-prev" data-svgprev="fearica">25:00</b><span>Fearica Stencil (SVG)</span></button>
+            <button class="fp-card spot-card tactile" data-font="orbitron"><b class="fp-sample fp-orbitron">25:00</b><span>Orbitron Sci-Fi</span></button>
             <button class="fp-card spot-card tactile" data-font="auto"><b class="fp-sample fp-auto">25:00</b><span>Apple StandBy</span></button>
-            <button class="fp-card spot-card tactile" data-font="dot"><b class="fp-sample fp-dot">25:00</b><span>Nothing Dot</span></button>
-            <button class="fp-card spot-card tactile" data-font="pixel"><b class="fp-sample fp-pixel">25:00</b><span>Matrix Pixel</span></button>
-            <button class="fp-card spot-card tactile" data-font="fearica"><b class="fp-sample fp-fearica">25:00</b><span>Fearica Stencil</span></button>
             <button class="fp-card spot-card tactile" data-font="editorial"><b class="fp-sample fp-editorial">25:00</b><span>Modern Aesthetic</span></button>
             <button class="fp-card spot-card tactile" data-font="enegma"><b class="fp-sample fp-enegma">25:00</b><span>Enegma Hairline</span></button>
+            <button class="fp-card spot-card tactile" data-font="defloria"><b class="fp-sample fp-defloria">25:00</b><span>de floria Serif</span></button>
+            <button class="fp-card spot-card tactile" data-font="choed"><b class="fp-sample fp-choed">25:00</b><span>The Choed Bold</span></button>
             <button class="fp-card spot-card tactile" data-font="nugget"><b class="fp-sample fp-nugget">25:00</b><span>Nugget Tall</span></button>
             <button class="fp-card spot-card tactile" data-font="oline"><b class="fp-sample fp-oline">25:00</b><span>Oline Heavy</span></button>
-            <button class="fp-card spot-card tactile" data-font="seg"><b class="fp-sample fp-seg">25:00</b><span>7-Seg LCD</span></button>
+            <button class="fp-card spot-card tactile" data-font="fagor"><b class="fp-sample fp-fagor">25:00</b><span>Fagor Tech Sans</span></button>
+            <button class="fp-card spot-card tactile" data-font="dotgothic"><b class="fp-sample fp-dotgothic">25:00</b><span>DotGothic16</span></button>
+            <button class="fp-card spot-card tactile" data-font="seg"><b class="fp-sample fp-svg-prev" data-svgprev="seg">25:00</b><span>7-Seg LCD (SVG)</span></button>
             <button class="fp-card spot-card tactile" data-font="bahnschrift"><b class="fp-sample fp-din">25:00</b><span>DIN Display</span></button>
-            <button class="fp-card spot-card tactile" data-font="mono"><b class="fp-sample fp-mono">25:00</b><span>Coder Mono</span></button>
-            <button class="fp-card spot-card tactile" data-font="light"><b class="fp-sample fp-light">25:00</b><span>Ultra Light</span></button>
           </div>
           <div class="card-group spot-card">
             <div class="ctrl-row"><span>Digit Scale</span><input type="range" id="digitScaleRange" min="0.72" max="1.24" step="0.02" value="1" /></div>
+            <div class="ctrl-row"><span>Vertical Position (Top ↔ Bottom)</span><input type="range" id="timerYRange" min="-28" max="18" step="1" value="0" /></div>
           </div>
         </section>
 
@@ -448,12 +462,15 @@
           </div>
           <div class="sec-title">Manual Sound Presets</div>
           <div class="audio-preset-grid">
+            <button class="ap-card spot-card tactile" data-preset="cosmic"><strong>Cosmic Space</strong><span>Black hole drone · Wind</span></button>
+            <button class="ap-card spot-card tactile" data-preset="ocean"><strong>Ocean Waves</strong><span>Slow coastal surf · Wind</span></button>
+            <button class="ap-card spot-card tactile" data-preset="cafe"><strong>Cozy Café</strong><span>Warm murmur · Soft rain</span></button>
             <button class="ap-card spot-card tactile" data-preset="rainy-study"><strong>Rainy Study</strong><span>Rain · Brown · Thunder</span></button>
-            <button class="ap-card spot-card tactile" data-preset="forest-calm"><strong>Forest Calm</strong><span>Wind · Crickets</span></button>
-            <button class="ap-card spot-card tactile" data-preset="cozy-fire"><strong>Fireplace</strong><span>Crackle · Rain</span></button>
+            <button class="ap-card spot-card tactile" data-preset="forest-calm"><strong>Forest Calm</strong><span>Wind · Crickets · Rain</span></button>
+            <button class="ap-card spot-card tactile" data-preset="cozy-fire"><strong>Fireplace</strong><span>Crackle · Rain · Brown</span></button>
             <button class="ap-card spot-card tactile" data-preset="deep-brown"><strong>Deep Brown</strong><span>Soft focus blanket</span></button>
-            <button class="ap-card spot-card tactile" data-preset="night-drive"><strong>Midnight Hum</strong><span>Deep brown · Rain</span></button>
-            <button class="ap-card spot-card tactile" data-preset="silence"><strong>Silence</strong><span>Stop all ambient</span></button>
+            <button class="ap-card spot-card tactile" data-preset="night-drive"><strong>Midnight Hum</strong><span>Brown · Rain · Wind</span></button>
+            <button class="ap-card spot-card tactile" data-preset="silence"><strong>Silence</strong><span>Fade out all ambient</span></button>
           </div>
           <div class="card-group spot-card">
             <div class="ctrl-row"><span>Completion Chime</span>
@@ -506,6 +523,9 @@
       </div>
     </div>
   </aside>
+
+  <!-- CINEMATIC THEME TRANSITION VEIL (aperture iris + radial dissolve) -->
+  <div class="theme-veil" id="themeVeil" aria-hidden="true"></div>
 
   <!-- STACKED TOAST NOTIFICATION RAIL -->
   <div class="toast-stack" id="toastStack" role="status" aria-live="polite"></div>

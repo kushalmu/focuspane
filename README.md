@@ -4,12 +4,12 @@
 
 # FocusPane
 
-**A serene, 100% offline Pomodoro timer, desk clock, and stopwatch for Windows — pairing Luxury Dark 1px Spotlight Border Glow, real damped spring physics, Apple StandBy odometer digits, Nothing OS Glyph mode, a Compact/Expanded Music Player, and 1:1 untouched live wallpaper pack support.**
+**A serene, 100% offline Pomodoro timer, desk clock, and stopwatch for Windows — featuring 18 real bundled display fonts, a 10-channel procedural ambient mixer, cinematic aperture theme transitions, Luxury Dark 1px Spotlight Border Glow, real damped spring physics, a Compact/Expanded Music Player, and untouched MP4 live wallpaper packs.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-white.svg?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2011%20%2F%2010-0078D4?style=flat-square&logo=windows)](https://github.com/kushalmu/focuspane/releases)
-[![Offline](https://img.shields.io/badge/Offline-100%25-22c55e?style=flat-square)](#whats-new-in-v300)
-[![Engine](https://img.shields.io/badge/Engine-WebView2%20(No%20Electron)-7c3aed?style=flat-square)](#whats-new-in-v300)
+[![Offline](https://img.shields.io/badge/Offline-100%25-22c55e?style=flat-square)](#whats-new-in-v400)
+[![Engine](https://img.shields.io/badge/Engine-WebView2%20(No%20Electron)-7c3aed?style=flat-square)](#whats-new-in-v400)
 [![Latest Release](https://img.shields.io/github/v/release/kushalmu/focuspane?style=flat-square&color=f59e0b)](https://github.com/kushalmu/focuspane/releases/latest)
 
 ![FocusPane — Nothing OS + Matrix Pixel + Compact Player](assets/nothing-pixel.jpg)
@@ -24,7 +24,7 @@
 | :---: | :---: |
 | ![Apple StandBy Fearica](assets/apple-fearica.jpg) | ![Expanded Player](assets/expanded-player.jpg) |
 
-| **Creative Display Fonts (12 Offline)** | **Studio Settings & Wallpaper Pack Import** |
+| **18 Real Bundled Display Fonts (100% Offline)** | **Studio Settings & Wallpaper Pack Import** |
 | :---: | :---: |
 | ![Typography Studio](assets/fonts-studio.jpg) | ![Themes Studio](assets/themes-studio.jpg) |
 
@@ -34,25 +34,25 @@
 
 ## Download & Run (No Python Needed)
 
-Grab the ready-to-run Windows build from the **[Latest Release (v3.0.0)](https://github.com/kushalmu/focuspane/releases/latest)**:
+Grab the ready-to-run Windows build from the **[Latest Release (v4.0.0)](https://github.com/kushalmu/focuspane/releases/latest)**:
 
 | Download | Best For |
 | --- | --- |
 | **`FocusPane.exe`** | Easiest — single standalone file, double-click to launch |
-| **`FocusPane-v3.0.0-windows-portable.zip`** | Fastest cold start (<1s) — unzip once & run `FocusPane.exe` |
+| **`FocusPane-v4.0.0-windows-portable.zip`** | Fastest cold start (<1s) — unzip once & run `FocusPane.exe` |
 
 ### Requirements
 - Windows 11 (or Windows 10 with [Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) — pre-installed on Windows 11)
 
 ---
 
-## What's New in v3.0.0
-- **Spotlight & 1px Border Glow (Linear / Raycast / Apple)** — Real cursor-tracked radial light across ultra-thin `1px` borders on cards, docks, music player, settings modal, and controls.
-- **Real Damped Spring Magnetic Physics** — Semi-implicit Euler spring integrator (`stiffness: 300`, `damping: 20`) gives magnetic buttons weighty pull and snappy return.
-- **Redesigned Music Player (Compact ↔ Expanded Shared Morph)** — Sleek **Compact Player** with square cover art (real Windows SMTC thumbnail extraction!), seek bar & timestamps (`1:35` / `-2:23`), morphing smoothly into an **Expanded View** with inline **Ambient**, **System Media**, and **Local Library** drawers.
-- **Only Original `Nothing OS` + `Apple StandBy` + Your Untouched Pack** — Removed all other built-in themes. Built-in themes are strictly **Nothing OS** (reactive OLED dot-matrix wave + Glyph rings) and **Apple StandBy** (5 silky GPU mesh moods), plus instant support for untouched `.mp4` / interactive HTML5 live wallpaper packs via **`Import .zip`**.
-- **12 Creative Offline Display Fonts** — Added custom offline SVG numeral renderers for **Nothing Dot**, **Matrix Pixel**, **Fearica Stencil**, and **7-Seg LCD**, alongside **Apple StandBy**, **Modern Aesthetic**, **Enegma Hairline**, **Nugget Tall**, **Oline Heavy**, **DIN Display**, **Coder Mono**, and **Ultra Light**.
-- **Full Micro-Animation Craft Suite** — Tactile press (`scale 0.96`), sliding pill tabs (Mode, Phase, Music Tabs, Settings Nav), spring toggle switches with thumb stretch, masked label slide on buttons, **SVG Play ↔ Pause path morphing**, progressive scroll blur under floating modal headers, **interruptible drag/flick Settings drawer** with rubber-band resistance, low-contrast shimmer skeletons, gentle `±4px` error shake on invalid inputs, and **stacked toast notifications**.
+## What's New in v4.0.0
+- **18 Real Bundled Offline Display Fonts** — Embedded **13 real open-source `.woff2` fonts** directly in `ui/fonts/` (~115 KB total, zero internet needed): `Doto` *(Nothing-style dot matrix)*, `Silkscreen`, `Pixelify Sans`, `Orbitron`, `Outfit`, `Playfair Display`, `Bodoni Moda`, `Instrument Serif`, `Fraunces`, `Anton`, `Unbounded`, `Space Grotesk`, and `DotGothic16`, plus **4 live custom SVG numeral renderers** (*Nothing LED*, *Block Pixel*, *Fearica Stencil*, *7-Seg LCD*) and `DIN Display`. Every Studio card now renders its **real font / live SVG preview**.
+- **10-Channel Procedural Ambient Mixer & 9 Mood Presets** — Added **Ocean Waves** *(dual-LFO surf)*, **Cozy Café** *(modulated room murmur)*, **Wind** *(sweeping mountain gusts)*, and **Space** *(deep detuned cosmic drone)* alongside Rain, Forest, Brown, Thunder, Crickets, and Fire. Silky `setTargetAtTime` volume crossfades when switching presets or muting.
+- **Seamless Sound Box Transitions** — Compact 2-column 10-channel mixer grid, smooth drawer height/scale morph, **directional sliding cross-fade** between **Ambient ↔ System ↔ Local** tabs, and real Windows SMTC album art + timeline seek bar.
+- **Cinematic Aperture Theme Transitions** — Soft radial blur dissolve veil (`#themeVeil`) swaps underlying live wallpapers, **Nothing OS**, and **Apple StandBy** invisibly at peak opacity with a smooth digit settle—zero black flashes or harsh cuts.
+- **Per-Theme Vertical Position Slider** — Position the timer higher or lower per wallpaper (`-28vh` to `+18vh`, saved per theme in `settings.timerOffsets`). Auto-raises *Samurai In White Flowers* above the silhouette, plus a frosted readability pill on the bottom-right shortcut hint.
+- **Preserved v3 Craft** — Linear/Raycast-style `1px` cursor border spotlight, real damped spring magnetics (`stiffness: 300`, `damping: 20`), interruptible drag/flick Settings drawer, progressive scroll blur, SVG Play ↔ Pause morphing, shimmer skeletons, gentle `±4px` error shake, and stacked toast notifications.
 
 ---
 
