@@ -12,7 +12,7 @@
 [![Engine](https://img.shields.io/badge/Engine-WebView2%20(No%20Electron)-7c3aed?style=flat-square)](#whats-new-in-v500)
 [![Latest Release](https://img.shields.io/github/v/release/kushalmu/focuspane?style=flat-square&color=f59e0b)](https://github.com/kushalmu/focuspane/releases/latest)
 
-![FocusPane — Nothing OS + Thumbnail Preview Dock](assets/nothing-led.jpg)
+![FocusPane — Live Demo](assets/demo.gif)
 
 </div>
 
