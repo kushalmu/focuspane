@@ -8,6 +8,28 @@
   const APPLE_SCENES = ["midnight", "aurora", "amber", "polar", "velvet"];
   const PRESET_LABELS = { "cosmic": "Cosmic Space", "ocean": "Ocean Waves", "cafe": "Cozy Café", "rainy-study": "Rainy Study", "night-drive": "Midnight Hum", "forest-calm": "Forest Calm", "cozy-fire": "Fireplace", "deep-brown": "Deep Brown", "silence": "Silence" };
   const THEME_AUDIO_MAP = { "nothing": "deep-brown", "apple": "deep-brown", "custom": "rainy-study" };
+  const FONT_LABELS = {
+    auto: "Outfit Light", doto: "Nothing Doto", dot: "Nothing LED", silkscreen: "Matrix Pixel",
+    pixelify: "Pixelify", pixel: "Block Pixel", fearica: "Fearica", orbitron: "Orbitron",
+    editorial: "Playfair", enegma: "Bodoni", defloria: "Instrument", choed: "Fraunces",
+    nugget: "Anton Tall", oline: "Unbounded", fagor: "Space Grotesk", dotgothic: "DotGothic",
+    seg: "7-Seg LCD", bahnschrift: "DIN Display", mono: "Coder Mono", light: "Ultra Light",
+  };
+  function matchedFontForTheme(themeId) {
+    const k = String(themeId || "").toLowerCase();
+    if (k === "nothing") return "dot";
+    if (k === "apple") return "auto";
+    if (k.includes("misty-torii")) return "defloria";
+    if (k.includes("14820543")) return "auto";
+    if (k.includes("winter-snow")) return "light";
+    if (k.includes("1769180461")) return "nugget";
+    if (k.includes("71122")) return "editorial";
+    if (k.includes("porsche")) return "orbitron";
+    if (k.includes("samurai-in-white-flowers")) return "choed";
+    if (k.includes("bluespace") || k.includes("blackhole")) return "fearica";
+    if (k.includes("peerless-katana")) return "enegma";
+    return "auto";
+  }
   const PLAY_PATHS = {
     play:  ["M6 4 L12 8 L12 16 L6 20 Z", "M12 8 L20 12 L20 12 L12 16 Z"],
     pause: ["M6 4 L10.5 4 L10.5 20 L6 20 Z", "M13.5 4 L18 4 L18 20 L13.5 20 Z"],
@@ -44,6 +66,10 @@
 
     musicView: "compact",  // compact | expanded
     musicPanel: "none",    // none | ambient | system | local
+    musicPinned: false,
+    musicHoverIn: null,
+    musicHoverOut: null,
+    musicInteracting: false,
     musicTab: "ambient",
     activePreset: "",
     localTracks: [],
@@ -72,7 +98,8 @@
       wallpaperPackFolder: "",
       customWallpaper: "",
       accent: "#ffffff",
-      fontStyle: "auto",
+      fontStyle: "dot",
+      autoFont: true,
       digitScale: 1.0,
       timerOffsets: {},
       motion: "full",
@@ -146,8 +173,11 @@
     pcRemTime: $("pcRemTime"),
     pcSeek: $("pcSeek"),
     pcMorphIcon: $("pcMorphIcon"),
+    pcPinBtn: $("pcPinBtn"),
+    pcAmbBadge: $("pcAmbBadge"),
     pcClosePanel: $("pcClosePanel"),
     pcTabInd: $("pcTabInd"),
+    tdTooltip: $("tdTooltip"),
     eqBars: $("eqBars"),
     glyphProgress: $("glyphProgress"),
     glyphCode: $("glyphCode"),
@@ -431,6 +461,10 @@
    * ============================================================= */
   let _switchTimer = null;
   function transitionTheme(patch, afterToast) {
+    // Auto-pair curated signature font for the selected theme (when autoFont is ON)
+    if (patch.theme && state.settings.autoFont) {
+      patch = Object.assign({}, patch, { fontStyle: matchedFontForTheme(patch.theme) });
+    }
     if (state.settings.motion === "still" || !el.themeVeil) {
       queueSave(patch); applySettings(); maybeAutoAudio();
       if (afterToast) toast(afterToast);
@@ -464,11 +498,14 @@
       } else {
         grid.innerHTML = state.wallpaperPack.map((item) => {
           const badge = item.kind === "video" ? "MP4" : item.kind === "html" ? "LIVE" : "IMG";
-          const bgStyle = item.previewUrl ? `style="background-image:url('${item.previewUrl}')"` : "";
+          const fLabel = FONT_LABELS[matchedFontForTheme(item.id)] || "Auto";
+          const thumbHtml = item.previewUrl
+            ? `<img class="tpc-thumb-img" src="${item.previewUrl}" alt="" loading="lazy" />`
+            : `<span>▶</span>`;
           const active = state.settings.theme === item.id ? " active" : "";
-          return `<button class="theme-pro-card spot-card tactile${active}" data-theme="${item.id}">
-            <div class="tpc-art tpc-vid" ${bgStyle}><span>${item.previewUrl ? "" : "▶"}</span><em class="tpc-badge">${badge}</em></div>
-            <div class="tpc-info"><strong>${item.title}</strong><span>${item.subtitle}</span></div>
+          return `<button class="theme-pro-card spot-card tactile${active}" data-theme="${item.id}" title="${item.title} · ${fLabel}">
+            <div class="tpc-art tpc-vid">${thumbHtml}<em class="tpc-badge">${badge}</em></div>
+            <div class="tpc-info"><strong>${item.title}</strong><span>${fLabel} · Untouched</span></div>
           </button>`;
         }).join("");
         grid.querySelectorAll("[data-theme]").forEach((btn) => btn.addEventListener("click", () => {
@@ -477,16 +514,32 @@
       }
     }
     if (dots) {
-      let html = `<button class="td-btn${state.settings.theme === "nothing" ? " active" : ""}" data-qtheme="nothing" title="Nothing OS"><i class="td-nothing"></i></button>`;
-      html += `<button class="td-btn${state.settings.theme === "apple" ? " active" : ""}" data-qtheme="apple" title="Apple StandBy"><i class="td-apple"></i></button>`;
-      state.wallpaperPack.slice(0, 9).forEach((item) => {
-        const st = item.previewUrl ? `style="background:url('${item.previewUrl}') center/cover"` : "";
-        html += `<button class="td-btn${state.settings.theme === item.id ? " active" : ""}" data-qtheme="${item.id}" title="${item.title}"><i class="td-pack" ${st}></i></button>`;
+      const items = [
+        { id: "nothing", title: "Nothing OS", font: FONT_LABELS[matchedFontForTheme("nothing")], cls: "td-nothing", prev: "" },
+        { id: "apple",   title: "Apple StandBy", font: FONT_LABELS[matchedFontForTheme("apple")], cls: "td-apple", prev: "" },
+        ...state.wallpaperPack.slice(0, 9).map((it) => ({
+          id: it.id, title: it.title, font: FONT_LABELS[matchedFontForTheme(it.id)] || "Auto", cls: "td-pack", prev: it.previewUrl || "",
+        })),
+      ];
+      dots.innerHTML = items.map((it) => {
+        const st = it.prev ? `style="background-image:url('${it.prev}')"` : "";
+        return `<button class="td-btn${state.settings.theme === it.id ? " active" : ""}" data-qtheme="${it.id}" data-title="${it.title}" data-font="${it.font}"><i class="${it.cls}" ${st}></i></button>`;
+      }).join("");
+      const btns = [...dots.querySelectorAll("[data-qtheme]")];
+      btns.forEach((b, idx) => {
+        b.addEventListener("mouseenter", () => {
+          btns.forEach((o, j) => o.classList.toggle("neighbor", Math.abs(j - idx) === 1));
+          if (el.tdTooltip) {
+            el.tdTooltip.innerHTML = `${b.dataset.title}<span>· ${b.dataset.font}</span>`;
+            el.tdTooltip.classList.add("show");
+          }
+        });
+        b.addEventListener("click", () => transitionTheme({ theme: b.dataset.qtheme }, `${b.dataset.title}`));
       });
-      dots.innerHTML = html;
-      dots.querySelectorAll("[data-qtheme]").forEach((b) => b.addEventListener("click", () => {
-        transitionTheme({ theme: b.dataset.qtheme });
-      }));
+      dots.addEventListener("mouseleave", () => {
+        btns.forEach((o) => o.classList.remove("neighbor"));
+        if (el.tdTooltip) el.tdTooltip.classList.remove("show");
+      });
     }
   }
 
@@ -547,10 +600,12 @@
     if (!s.hoverReveal) el.body.classList.remove("chrome-idle");
 
     const isSamuraiFlowers = s.theme.toLowerCase().includes("samurai-in-white-flowers");
+    const isPorsche = s.theme.toLowerCase().includes("porsche");
     el.body.classList.toggle("pack-samurai-flowers", isSamuraiFlowers);
+    el.body.classList.toggle("pack-porsche", isPorsche);
 
     const offsets = s.timerOffsets || {};
-    const defaultY = isSamuraiFlowers ? -17 : 0;
+    const defaultY = isSamuraiFlowers ? -17 : isPorsche ? -14 : 0;
     const curY = typeof offsets[s.theme] === "number" ? offsets[s.theme] : defaultY;
     document.documentElement.style.setProperty("--accent", s.accent);
     document.documentElement.style.setProperty("--digit-scale", String(s.digitScale || 1));
@@ -573,6 +628,7 @@
 
     setSwitch("swCursorFx", s.cursorFx);
     setSwitch("swHoverReveal", s.hoverReveal);
+    setSwitch("swAutoFont", s.autoFont);
     setSwitch("swAutoAudio", s.autoAudio);
     setSwitch("swOvertime", s.overtime);
     setSwitch("swAutoStart", s.autoStart);
@@ -624,6 +680,11 @@
 
   function syncPlayerDisplay() {
     const ambOn = window.FocusAudio.isAnyAmbientPlaying();
+    const activeCount = ["rain","forest","brown","thunder","crickets","fire","ocean","cafe","wind","space"].filter((k) => (state.settings.ambient?.[k] || 0) > 0.01).length;
+    if (el.pcAmbBadge) {
+      el.pcAmbBadge.hidden = activeCount === 0 || state.ambientMuted;
+      el.pcAmbBadge.textContent = String(activeCount);
+    }
     const anyOn = ambOn || state.localPlaying || state.smtcPlaying;
     el.eqBars.classList.toggle("playing", anyOn);
     $("pcMute").classList.toggle("muted", state.ambientMuted);
@@ -976,12 +1037,54 @@
     $("btnWinClose").addEventListener("click", () => api()?.close_app());
     document.querySelectorAll(".sm-nav-btn").forEach((b) => b.addEventListener("click", () => setSettingsTab(b.dataset.stab)));
 
-    // Music player Compact ↔ Expanded morph + transport
-    $("pcToggleExpand").addEventListener("click", () => setPlayerView(state.musicView === "compact" ? "expanded" : "compact"));
-    $("pcClosePanel").addEventListener("click", () => { state.musicPanel = "none"; el.playerCard.dataset.panel = "none"; el.pcClosePanel.hidden = true; });
-    $("pcMore").addEventListener("click", () => setPlayerPanel(state.musicTab));
-    $("pcAmbientBtn").addEventListener("click", () => setPlayerPanel("ambient"));
-    $("pcQueueBtn").addEventListener("click", () => setPlayerPanel("local"));
+    // Music player HOVER-EXPAND + pin + scroll-wheel volume + transport nudge!
+    const player = el.playerCard;
+    player.addEventListener("mouseenter", () => {
+      clearTimeout(state.musicHoverOut);
+      if (state.musicView === "compact") {
+        state.musicHoverIn = setTimeout(() => setPlayerView("expanded"), 120);
+      }
+    });
+    player.addEventListener("mouseleave", () => {
+      clearTimeout(state.musicHoverIn);
+      if (state.musicPinned || state.musicPanel !== "none" || state.musicInteracting) return;
+      state.musicHoverOut = setTimeout(() => setPlayerView("compact"), 320);
+    });
+    player.addEventListener("pointerdown", () => { state.musicInteracting = true; });
+    window.addEventListener("pointerup", () => { state.musicInteracting = false; }, { passive: true });
+    player.addEventListener("wheel", (e) => {
+      if (e.target.closest(".local-list")) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.05 : -0.05;
+      const cur = Number(state.settings.ambient?.master ?? 0.6);
+      const next = Math.max(0, Math.min(1, Math.round((cur + delta) * 100) / 100));
+      state.settings.ambient.master = next;
+      window.FocusAudio.setLevel("master", next);
+      el.localAudio.volume = next;
+      document.querySelectorAll('[data-amb="master"]').forEach((i) => { i.value = next; });
+      queueSave({ ambient: { ...state.settings.ambient } });
+      toast(`Volume ${Math.round(next * 100)}%`);
+    }, { passive: false });
+
+    $("pcPinBtn").addEventListener("click", () => {
+      state.musicPinned = !state.musicPinned;
+      $("pcPinBtn").classList.toggle("pinned", state.musicPinned);
+      if (state.musicPinned) setPlayerView("expanded");
+      toast(state.musicPinned ? "Player pinned" : "Player auto-collapses");
+    });
+    $("pcToggleExpand").addEventListener("click", () => {
+      const next = state.musicView === "compact" ? "expanded" : "compact";
+      setPlayerView(next);
+      state.musicPinned = next === "expanded";
+      $("pcPinBtn").classList.toggle("pinned", state.musicPinned);
+    });
+    $("pcClosePanel").addEventListener("click", () => {
+      state.musicPanel = "none"; el.playerCard.dataset.panel = "none"; el.pcClosePanel.hidden = true;
+      $("pcAmbientBtn").classList.remove("active"); $("pcQueueBtn").classList.remove("active");
+    });
+    $("pcMore").addEventListener("click", () => { setPlayerView("expanded"); setPlayerPanel(state.musicTab); });
+    $("pcAmbientBtn").addEventListener("click", () => { setPlayerView("expanded"); setPlayerPanel("ambient"); });
+    $("pcQueueBtn").addEventListener("click", () => { setPlayerView("expanded"); setPlayerPanel("local"); });
     $("pcPlay").addEventListener("click", () => {
       if (state.musicTab === "local") {
         if (!state.localTracks.length) $("btnPickFolder").click();
@@ -994,8 +1097,15 @@
         else { state.ambientMuted = !state.ambientMuted; window.FocusAudio.setMuted(state.ambientMuted); syncPlayerDisplay(); }
       }
     });
-    $("pcPrev").addEventListener("click", () => state.musicTab === "local" ? playLocalIndex(state.localIdx - 1) : api()?.media_control("prev").then(() => refreshSMTC(false)));
-    $("pcNext").addEventListener("click", () => state.musicTab === "local" ? playLocalIndex(state.localIdx + 1) : api()?.media_control("next").then(() => refreshSMTC(false)));
+    const nudgeBtn = (btn, cls) => { btn.classList.remove(cls); void btn.offsetWidth; btn.classList.add(cls); };
+    $("pcPrev").addEventListener("click", (e) => {
+      nudgeBtn(e.currentTarget, "nudge-l");
+      state.musicTab === "local" ? playLocalIndex(state.localIdx - 1) : api()?.media_control("prev").then(() => refreshSMTC(false));
+    });
+    $("pcNext").addEventListener("click", (e) => {
+      nudgeBtn(e.currentTarget, "nudge-r");
+      state.musicTab === "local" ? playLocalIndex(state.localIdx + 1) : api()?.media_control("next").then(() => refreshSMTC(false));
+    });
     $("pcMute").addEventListener("click", () => {
       state.ambientMuted = !state.ambientMuted; window.FocusAudio.setMuted(state.ambientMuted); el.localAudio.muted = state.ambientMuted; syncPlayerDisplay();
     });
@@ -1075,7 +1185,7 @@
         if (!state.running && state.mode === "pomodoro") setPhase(state.phase, true); renderRoundDots();
       }));
 
-    [["swCursorFx", "cursorFx"], ["swHoverReveal", "hoverReveal"], ["swAutoAudio", "autoAudio"], ["swOvertime", "overtime"], ["swAutoStart", "autoStart"], ["sw24h", "clock24h"], ["swSeconds", "showSeconds"], ["swHotkeys", "globalHotkeys"]]
+    [["swCursorFx", "cursorFx"], ["swHoverReveal", "hoverReveal"], ["swAutoFont", "autoFont"], ["swAutoAudio", "autoAudio"], ["swOvertime", "overtime"], ["swAutoStart", "autoStart"], ["sw24h", "clock24h"], ["swSeconds", "showSeconds"], ["swHotkeys", "globalHotkeys"]]
       .forEach(([id, key]) => $(id).addEventListener("click", () => { queueSave({ [key]: !state.settings[key] }); applySettings(); }));
 
     $("chimeSelect").addEventListener("change", (e) => queueSave({ chime: e.target.value }));

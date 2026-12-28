@@ -4,15 +4,15 @@
 
 # FocusPane
 
-**A serene, 100% offline Pomodoro timer, desk clock, and stopwatch for Windows — featuring 18 real bundled display fonts, a 10-channel procedural ambient mixer, cinematic aperture theme transitions, Luxury Dark 1px Spotlight Border Glow, real damped spring physics, a Compact/Expanded Music Player, and untouched MP4 live wallpaper packs.**
+**A serene, 100% offline Pomodoro timer, desk clock, and stopwatch for Windows — featuring real video frame thumbnails, curated per-theme fonts, a macOS-style thumbnail preview dock, hover-expand Compact/Expanded Music Player, 10-channel procedural ambient mixer, 1px Spotlight Border Glow, and cinematic theme transitions.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-white.svg?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2011%20%2F%2010-0078D4?style=flat-square&logo=windows)](https://github.com/kushalmu/focuspane/releases)
-[![Offline](https://img.shields.io/badge/Offline-100%25-22c55e?style=flat-square)](#whats-new-in-v400)
-[![Engine](https://img.shields.io/badge/Engine-WebView2%20(No%20Electron)-7c3aed?style=flat-square)](#whats-new-in-v400)
+[![Offline](https://img.shields.io/badge/Offline-100%25-22c55e?style=flat-square)](#whats-new-in-v500)
+[![Engine](https://img.shields.io/badge/Engine-WebView2%20(No%20Electron)-7c3aed?style=flat-square)](#whats-new-in-v500)
 [![Latest Release](https://img.shields.io/github/v/release/kushalmu/focuspane?style=flat-square&color=f59e0b)](https://github.com/kushalmu/focuspane/releases/latest)
 
-![FocusPane — Nothing OS + Matrix Pixel + Compact Player](assets/nothing-pixel.jpg)
+![FocusPane — Nothing OS + Thumbnail Preview Dock](assets/nothing-led.jpg)
 
 </div>
 
@@ -20,13 +20,13 @@
 
 ## Showcase
 
+| **Studio Settings · Real Video Thumbnails** | **18 Real Bundled Display Fonts (100% Offline)** |
+| :---: | :---: |
+| ![Themes Studio](assets/themes-studio.jpg) | ![Typography Studio](assets/fonts-studio.jpg) |
+
 | **Apple StandBy · Fearica Stencil** | **Expanded Music Player · StandBy Amber** |
 | :---: | :---: |
 | ![Apple StandBy Fearica](assets/apple-fearica.jpg) | ![Expanded Player](assets/expanded-player.jpg) |
-
-| **18 Real Bundled Display Fonts (100% Offline)** | **Studio Settings & Wallpaper Pack Import** |
-| :---: | :---: |
-| ![Typography Studio](assets/fonts-studio.jpg) | ![Themes Studio](assets/themes-studio.jpg) |
 
 > **Untouched Wallpaper Pack Support:** Click **Import .zip** inside **Settings → Themes** to load any pack of `.mp4` / `.webm` videos, images, or interactive HTML5 live wallpapers—streamed 1:1 verbatim via FocusPane's local `127.0.0.1` HTTP Range server with **zero edits, cropping, or color grading**.
 
@@ -34,25 +34,25 @@
 
 ## Download & Run (No Python Needed)
 
-Grab the ready-to-run Windows build from the **[Latest Release (v4.0.0)](https://github.com/kushalmu/focuspane/releases/latest)**:
+Grab the ready-to-run Windows build from the **[Latest Release (v5.0.0)](https://github.com/kushalmu/focuspane/releases/latest)**:
 
 | Download | Best For |
 | --- | --- |
 | **`FocusPane.exe`** | Easiest — single standalone file, double-click to launch |
-| **`FocusPane-v4.0.0-windows-portable.zip`** | Fastest cold start (<1s) — unzip once & run `FocusPane.exe` |
+| **`FocusPane-v5.0.0-windows-portable.zip`** | Fastest cold start (<1s) — unzip once & run `FocusPane.exe` |
 
 ### Requirements
 - Windows 11 (or Windows 10 with [Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) — pre-installed on Windows 11)
 
 ---
 
-## What's New in v4.0.0
-- **18 Real Bundled Offline Display Fonts** — Embedded **13 real open-source `.woff2` fonts** directly in `ui/fonts/` (~115 KB total, zero internet needed): `Doto` *(Nothing-style dot matrix)*, `Silkscreen`, `Pixelify Sans`, `Orbitron`, `Outfit`, `Playfair Display`, `Bodoni Moda`, `Instrument Serif`, `Fraunces`, `Anton`, `Unbounded`, `Space Grotesk`, and `DotGothic16`, plus **4 live custom SVG numeral renderers** (*Nothing LED*, *Block Pixel*, *Fearica Stencil*, *7-Seg LCD*) and `DIN Display`. Every Studio card now renders its **real font / live SVG preview**.
-- **10-Channel Procedural Ambient Mixer & 9 Mood Presets** — Added **Ocean Waves** *(dual-LFO surf)*, **Cozy Café** *(modulated room murmur)*, **Wind** *(sweeping mountain gusts)*, and **Space** *(deep detuned cosmic drone)* alongside Rain, Forest, Brown, Thunder, Crickets, and Fire. Silky `setTargetAtTime` volume crossfades when switching presets or muting.
-- **Seamless Sound Box Transitions** — Compact 2-column 10-channel mixer grid, smooth drawer height/scale morph, **directional sliding cross-fade** between **Ambient ↔ System ↔ Local** tabs, and real Windows SMTC album art + timeline seek bar.
-- **Cinematic Aperture Theme Transitions** — Soft radial blur dissolve veil (`#themeVeil`) swaps underlying live wallpapers, **Nothing OS**, and **Apple StandBy** invisibly at peak opacity with a smooth digit settle—zero black flashes or harsh cuts.
-- **Per-Theme Vertical Position Slider** — Position the timer higher or lower per wallpaper (`-28vh` to `+18vh`, saved per theme in `settings.timerOffsets`). Auto-raises *Samurai In White Flowers* above the silhouette, plus a frosted readability pill on the bottom-right shortcut hint.
-- **Preserved v3 Craft** — Linear/Raycast-style `1px` cursor border spotlight, real damped spring magnetics (`stiffness: 300`, `damping: 20`), interruptible drag/flick Settings drawer, progressive scroll blur, SVG Play ↔ Pause morphing, shimmer skeletons, gentle `±4px` error shake, and stacked toast notifications.
+## What's New in v5.0.0
+- **Fixed Studio Settings Layout Overflow** — Strict `minmax(0, 1fr)` CSS grid & `min-width: 0` containment plus clean short wallpaper titles prevent long filenames from clipping the modal header, close button, `+ Image` link, or card columns.
+- **Real Video Frame Thumbnails & Bottom Preview Dock** — Upgraded the bottom theme selector into a **sleek rounded rectangular thumbnail dock** with **macOS Dock-style hover magnification** (hovered + adjacent neighbor lift) and a floating **Theme + Paired Font tooltip pill**. Original `.mp4` files stay 100% untouched.
+- **Curated Per-Theme Signature Font Pairing** — Switching themes automatically pairs a matching display font (*Nothing OS → Nothing LED*, *Apple StandBy → Outfit Light*, *Samurai Flowers → Fraunces*, *Peerless Katana → Bodoni*, *Misty Torii Gate → Instrument Serif*, *Winter Snow Forest → Ultra Light*, *Porsche 911 GT3 RS → Orbitron*, *Blue Black Hole → Fearica Stencil*, *Midnight Ocean → Playfair Italic*, *Forest Katana → Anton Tall*), with an **Auto-pair curated font** toggle in **Settings → Typography**.
+- **Enhanced Hover Animations Everywhere** — Smooth lift/bloom on Settings cards, thumbnail zoom on hover, rotating Settings gear & Reset arrow icons, subtle Prev/Next press nudges, and frosted shortcut pill contrast.
+- **Hover-Expand Music Player & Better Interactions** — The **Compact Player** smoothly auto-expands on hover (`120ms` open intent / `320ms` close grace) with a **Pin** toggle so it locks open anytime, **mouse-wheel volume control**, **active ambient channel badge** on the EQ button, and safe hold while dragging sliders or searching local tracks.
+- **Smart Default Framing** — Auto-raises the timer cleanly into clear negative space on *Samurai Flowers* (`-17vh`) and *Porsche 911 GT3 RS* (`-14vh`), still customizable per theme via **Vertical Position**.
 
 ---
 

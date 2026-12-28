@@ -153,7 +153,8 @@ def _default_state() -> dict:
             "customWallpaper": "",
             "customOverlay": "none",      # untouched by default
             "accent": "#ffffff",
-            "fontStyle": "auto",          # auto | dot | pixel | fearica | editorial | enegma | nugget | oline | seg | bahnschrift | mono | light
+            "fontStyle": "dot",           # matched to default Nothing OS LED dot-matrix
+            "autoFont": True,
             "digitScale": 1.0,
             "motion": "full",             # full | reduced | still
             "cursorFx": True,
@@ -557,13 +558,28 @@ class FocusPaneAPI:
         return 0, 0, 1920, 1080
 
     # --- State & History ---
+    _KNOWN_TITLES = {
+        "0uchtgwbmy-misty-torii-gate-live-wallpaper": "Misty Torii Gate",
+        "14820543_1920_1080_24fps": "Deep Starfield",
+        "1654786457-1654786457-pc-winter-snow-forest-live-wallpaper-free": "Winter Snow Forest",
+        "1769180461": "Forest Katana",
+        "71122-537102350": "Midnight Ocean",
+        "csemsriouc-porsche-911-gt3-rs-live-wallpaper": "Porsche 911 GT3 RS",
+        "idzcgqv3mg-samurai-in-white-flowers-live-wallpaper": "Samurai Flowers",
+        "pjhl9ouxar-bluespaceblackholelivewallpaper": "Blue Black Hole",
+        "wm0kfpnfcg-peerless-katana-live-wallpaper": "Peerless Katana",
+    }
+
     def _pretty_pack_title(self, raw: str) -> str:
-        name = raw
-        name = re.sub(r"^[A-Za-z0-9]{10}-", "", name)
-        name = re.sub(r"(-live-wallpaper|-interactive-live-wallpaper)$", "", name, flags=re.I)
+        low = raw.lower()
+        if low in self._KNOWN_TITLES:
+            return self._KNOWN_TITLES[low]
+        name = re.sub(r"^[A-Za-z0-9]{10}-", "", raw)
+        name = re.sub(r"(-live-wallpaper-free|-interactive-live-wallpaper|-live-wallpaper|livewallpaper)$", "", name, flags=re.I)
+        name = re.sub(r"^\d+-\d+-pc-", "", name, flags=re.I)
         name = name.replace("-", " ").replace("_", " ").strip()
-        if name.isdigit() or re.match(r"^\d[\d ]+$", name):
-            return raw
+        if not name or name.isdigit() or re.match(r"^\d[\d ]+$", name):
+            return f"Clip {raw[:10]}"
         return name.title()
 
     def _discover_pack_dir(self):
@@ -585,8 +601,11 @@ class FocusPaneAPI:
     def _scan_pack_dir(self, folder: Path):
         self._media_server.pack_dir = folder
         items: list[dict] = []
+        thumbs_dir = folder / ".thumbs"
         try:
             for entry in sorted(folder.iterdir(), key=lambda p: p.name.lower()):
+                if entry.name.startswith("."):
+                    continue
                 if entry.is_dir() and (entry / "index.html").is_file():
                     slug = entry.name
                     enc_slug = urllib.parse.quote(slug)
@@ -602,13 +621,16 @@ class FocusPaneAPI:
                     })
                 elif entry.is_file() and entry.suffix.lower() in VIDEO_EXTS:
                     enc = urllib.parse.quote(entry.name)
+                    tfile = thumbs_dir / f"{entry.stem}.jpg"
+                    prev = f"http://127.0.0.1:{self._media_port}/pack/.thumbs/{urllib.parse.quote(tfile.name)}" \
+                        if tfile.is_file() else ""
                     items.append({
                         "id": f"pack:{entry.name}",
                         "kind": "video",
                         "title": self._pretty_pack_title(entry.stem),
                         "subtitle": "Live Video · Untouched",
                         "url": f"http://127.0.0.1:{self._media_port}/pack/{enc}",
-                        "previewUrl": "",
+                        "previewUrl": prev,
                     })
                 elif entry.is_file() and entry.suffix.lower() in IMAGE_EXTS:
                     enc = urllib.parse.quote(entry.name)

@@ -162,6 +162,9 @@
 
           <!-- Top subtle actions inside expanded card -->
           <div class="pc-win-actions">
+            <button class="pc-mini-ico" id="pcPinBtn" title="Keep expanded (pin)">
+              <svg viewBox="0 0 24 24" class="ico"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 0-2H8a1 1 0 0 0 0 2 1 1 0 0 1 1 1Z"/></svg>
+            </button>
             <button class="pc-mini-ico" id="pcToggleExpand" title="Expand / Compact view">
               <svg viewBox="0 0 24 24" class="ico"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
             </button>
@@ -282,8 +285,9 @@
               </button>
             </div>
             <div class="pc-t-right">
-              <button class="pc-btn tactile" id="pcAmbientBtn" title="Ambient mixer">
+              <button class="pc-btn pc-amb-btn tactile" id="pcAmbientBtn" title="Ambient mixer (10 channels)">
                 <svg viewBox="0 0 24 24" class="ico"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg>
+                <span class="pc-amb-badge" id="pcAmbBadge" hidden>0</span>
               </button>
               <button class="pc-btn tactile" id="pcQueueBtn" title="Local library / queue">
                 <svg viewBox="0 0 24 24" class="ico"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
@@ -293,8 +297,11 @@
         </div>
       </div>
 
-      <!-- Whisper-quiet Theme Quick Dots (Nothing OS + Apple + User Pack) -->
-      <div class="theme-dots spot-card" id="themeDots" aria-label="Quick switch theme"></div>
+      <!-- Rich Mini-Thumbnail Theme Preview Strip with Floating Tooltip -->
+      <div class="theme-dock-wrap">
+        <div class="td-tooltip" id="tdTooltip" aria-hidden="true">Nothing OS</div>
+        <div class="theme-dots spot-card" id="themeDots" aria-label="Quick switch theme"></div>
+      </div>
 
       <div class="hint-minimal">
         <span>Space</span> Play · <span>M</span> Mini · <span>S</span> Settings
@@ -342,7 +349,7 @@
         <button class="sm-nav-btn" data-stab="timer"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9.5 3h5"/></svg><span>Timer</span></button>
         <button class="sm-nav-btn" data-stab="history"><svg viewBox="0 0 24 24" class="ico"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/></svg><span>History</span></button>
       </div>
-      <div class="sm-sidebar-foot">100% Offline · v4.0</div>
+      <div class="sm-sidebar-foot">100% Offline · v5.0</div>
     </nav>
 
     <div class="sm-main">
@@ -447,6 +454,7 @@
             <button class="fp-card spot-card tactile" data-font="bahnschrift"><b class="fp-sample fp-din">25:00</b><span>DIN Display</span></button>
           </div>
           <div class="card-group spot-card">
+            <div class="toggle-row"><span>Auto-pair curated font with each theme</span><button class="switch on" id="swAutoFont" role="switch" aria-checked="true"></button></div>
             <div class="ctrl-row"><span>Digit Scale</span><input type="range" id="digitScaleRange" min="0.72" max="1.24" step="0.02" value="1" /></div>
             <div class="ctrl-row"><span>Vertical Position (Top ↔ Bottom)</span><input type="range" id="timerYRange" min="-28" max="18" step="1" value="0" /></div>
           </div>
