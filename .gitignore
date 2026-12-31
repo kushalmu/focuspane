@@ -16,3 +16,10 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Android / Gradle build outputs
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/app/release/

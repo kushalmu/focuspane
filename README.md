@@ -4,17 +4,31 @@
 
 # FocusPane
 
-**A serene, 100% offline Pomodoro timer, desk clock, and stopwatch for Windows — featuring real video frame thumbnails, curated per-theme fonts, a macOS-style thumbnail preview dock, hover-expand Compact/Expanded Music Player, 10-channel procedural ambient mixer, 1px Spotlight Border Glow, and cinematic theme transitions.**
+**A serene, 100% offline Pomodoro timer, desk clock, and stopwatch for Windows, Android, and iOS/iPadOS (PWA) — featuring Nothing OS Glyph mode, Apple StandBy themes, 18 bundled display fonts, a hover-expand Compact/Expanded Music Player, 10-channel procedural ambient mixer, 1px Spotlight Border Glow, and cinematic theme transitions.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-white.svg?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2011%20%2F%2010-0078D4?style=flat-square&logo=windows)](https://github.com/kushalmu/focuspane/releases)
-[![Offline](https://img.shields.io/badge/Offline-100%25-22c55e?style=flat-square)](#whats-new-in-v500)
-[![Engine](https://img.shields.io/badge/Engine-WebView2%20(No%20Electron)-7c3aed?style=flat-square)](#whats-new-in-v500)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Android%20%7C%20iOS%20PWA-0078D4?style=flat-square)](#download--install)
+[![Offline](https://img.shields.io/badge/Offline-100%25-22c55e?style=flat-square)](#whats-new-in-v600)
 [![Latest Release](https://img.shields.io/github/v/release/kushalmu/focuspane?style=flat-square&color=f59e0b)](https://github.com/kushalmu/focuspane/releases/latest)
 
 ![FocusPane — Live Demo](assets/demo.gif)
 
 </div>
+
+---
+
+## Download & Install
+
+Grab the ready-to-run builds from the **[Latest Release (v6.0.0)](https://github.com/kushalmu/focuspane/releases/latest)**:
+
+| Platform | File / Link | Notes |
+| --- | --- | --- |
+| **Windows 11 / 10** | **`FocusPane.exe`** | Single standalone file — double-click to launch (uses built-in Edge WebView2, no Electron) |
+| **Windows (Portable)** | **`FocusPane-v6.0.0-windows-portable.zip`** | Fastest cold start (<1s) — unzip once & run `FocusPane.exe` |
+| **Android (8.0+)** | **`FocusPane-v6.0.0-android.apk`** | Tiny **~0.6 MB** native Kotlin WebView shell — **no `INTERNET` permission**, 100% offline |
+| **iOS / iPadOS / Web** | **[kushalmu.github.io/focuspane](https://kushalmu.github.io/focuspane)** | Installable **Offline PWA** — open in Safari → **Share → Add to Home Screen** |
+
+> **Why a PWA on iOS?** Compiling and signing a native iOS `.ipa` requires macOS and Xcode. The GitHub Pages PWA caches all HTML, CSS, JavaScript, icons, and all 13 bundled `.woff2` fonts via a Service Worker for full offline fullscreen StandBy use on iPhone and iPad.
 
 ---
 
@@ -28,35 +42,30 @@
 | :---: | :---: |
 | ![Apple StandBy Fearica](assets/apple-fearica.jpg) | ![Expanded Player](assets/expanded-player.jpg) |
 
-> **Untouched Wallpaper Pack Support:** Click **Import .zip** inside **Settings → Themes** to load any pack of `.mp4` / `.webm` videos, images, or interactive HTML5 live wallpapers—streamed 1:1 verbatim via FocusPane's local `127.0.0.1` HTTP Range server with **zero edits, cropping, or color grading**.
+> **Untouched Wallpaper Pack Support (Windows):** Click **Import .zip** inside **Settings → Themes** to load any pack of `.mp4` / `.webm` videos, images, or interactive HTML5 live wallpapers—streamed 1:1 verbatim via FocusPane's local `127.0.0.1` HTTP Range server with **zero edits, cropping, or color grading**. On Android and iOS, pick local images, videos, and audio directly from your device.
 
 ---
 
-## Download & Run (No Python Needed)
+## What's New in v6.0.0
+- **Native Android APK (`android/`)** — Minimal Kotlin WebView shell (`com.kushal.focuspane`) sharing the exact desktop `ui/` directory via `assets.srcDirs`, R8-minified to **~0.6 MB** with zero `INTERNET` permission. Includes immersive fullscreen mode, screen keep-awake while running, haptic feedback, completion notifications, back-button navigation, and local file pickers.
+- **iOS / iPadOS / Web Offline PWA** — Deployed automatically to **[kushalmu.github.io/focuspane](https://kushalmu.github.io/focuspane)** via GitHub Actions with `manifest.json`, Service Worker offline caching (`sw.js`), Screen Wake Lock API, and safe-area notch support.
+- **Responsive Mobile & Landscape StandBy Layouts** — Portrait phone layout stacks the bottom Music Player, scrollable theme preview dock, and full-width bottom-sheet Settings cleanly with zero clipping. Landscape phone layout switches into a crisp Apple StandBy desk clock.
+- **Single Shared UI (`ui/`)** — Desktop, Android, and iOS/Web stay in lockstep from one codebase with all 13 bundled `.woff2` fonts and 4 custom SVG renderers.
 
-Grab the ready-to-run Windows build from the **[Latest Release (v5.0.0)](https://github.com/kushalmu/focuspane/releases/latest)**:
+<details>
+<summary>Previous highlights (v5.0.0)</summary>
 
-| Download | Best For |
-| --- | --- |
-| **`FocusPane.exe`** | Easiest — single standalone file, double-click to launch |
-| **`FocusPane-v5.0.0-windows-portable.zip`** | Fastest cold start (<1s) — unzip once & run `FocusPane.exe` |
+- **Fixed Studio Settings Layout Overflow** — Strict `minmax(0, 1fr)` CSS grid containment and short wallpaper titles prevent clipping.
+- **Real Video Frame Thumbnails & macOS-style Preview Dock** — Rounded thumbnail dock with hover magnification and floating Theme + Paired Font tooltip pill.
+- **Curated Per-Theme Font Pairing** — Automatically pairs a matching display font per theme (toggleable in **Settings → Typography**).
+- **Hover-Expand Music Player** — Smooth auto-expand on hover, Pin toggle, mouse-wheel volume, and active ambient channel badge.
+- **Smart Default Framing** — Auto-raises timer digits into clear negative space on character/car wallpapers.
 
-### Requirements
-- Windows 11 (or Windows 10 with [Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) — pre-installed on Windows 11)
-
----
-
-## What's New in v5.0.0
-- **Fixed Studio Settings Layout Overflow** — Strict `minmax(0, 1fr)` CSS grid & `min-width: 0` containment plus clean short wallpaper titles prevent long filenames from clipping the modal header, close button, `+ Image` link, or card columns.
-- **Real Video Frame Thumbnails & Bottom Preview Dock** — Upgraded the bottom theme selector into a **sleek rounded rectangular thumbnail dock** with **macOS Dock-style hover magnification** (hovered + adjacent neighbor lift) and a floating **Theme + Paired Font tooltip pill**. Original `.mp4` files stay 100% untouched.
-- **Curated Per-Theme Signature Font Pairing** — Switching themes automatically pairs a matching display font (*Nothing OS → Nothing LED*, *Apple StandBy → Outfit Light*, *Samurai Flowers → Fraunces*, *Peerless Katana → Bodoni*, *Misty Torii Gate → Instrument Serif*, *Winter Snow Forest → Ultra Light*, *Porsche 911 GT3 RS → Orbitron*, *Blue Black Hole → Fearica Stencil*, *Midnight Ocean → Playfair Italic*, *Forest Katana → Anton Tall*), with an **Auto-pair curated font** toggle in **Settings → Typography**.
-- **Enhanced Hover Animations Everywhere** — Smooth lift/bloom on Settings cards, thumbnail zoom on hover, rotating Settings gear & Reset arrow icons, subtle Prev/Next press nudges, and frosted shortcut pill contrast.
-- **Hover-Expand Music Player & Better Interactions** — The **Compact Player** smoothly auto-expands on hover (`120ms` open intent / `320ms` close grace) with a **Pin** toggle so it locks open anytime, **mouse-wheel volume control**, **active ambient channel badge** on the EQ button, and safe hold while dragging sliders or searching local tracks.
-- **Smart Default Framing** — Auto-raises the timer cleanly into clear negative space on *Samurai Flowers* (`-17vh`) and *Porsche 911 GT3 RS* (`-14vh`), still customizable per theme via **Vertical Position**.
+</details>
 
 ---
 
-## Keyboard Shortcuts
+## Keyboard Shortcuts (Desktop)
 
 | Context | Shortcut | Action |
 | --- | --- | --- |
@@ -74,6 +83,12 @@ Grab the ready-to-run Windows build from the **[Latest Release (v5.0.0)](https:/
 | Global *(toggleable)* | `Ctrl + Alt + F` | Toggle full-screen |
 
 ---
+
+## Building From Source
+
+- **Windows:** Python 3.12 + `pywebview` (`pip install -r requirements.txt` then run `python FocusPane.pyw`, or package with PyInstaller).
+- **Android:** `cd android && ./gradlew assembleRelease` (JDK 17+ and Android SDK 36; outputs a release APK directly from shared `../ui`).
+- **PWA:** Static files in `ui/` — deployed directly by `.github/workflows/pages.yml` on push to `main`.
 
 ## License
 

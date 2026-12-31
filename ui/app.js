@@ -40,6 +40,37 @@
   const ICON_MUTE = '<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M23 9l-6 6M17 9l6 6"/>';
 
   const api = () => window.pywebview && window.pywebview.api;
+  const native = () => window.FocusPaneNative || null;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = !!native() || /Android/i.test(navigator.userAgent);
+  const isMobile = isIOS || isAndroid || window.matchMedia?.("(max-width: 768px)").matches;
+  const STORE_KEY = "focuspane_state_v6";
+  let wakeLock = null;
+
+  async function syncWakeLock(active) {
+    if (native()?.setKeepScreenOn) { try { native().setKeepScreenOn(!!active); } catch (_) {} return; }
+    if (!("wakeLock" in navigator)) return;
+    try {
+      if (active && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
+      else if (!active && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (_) {}
+  }
+  function haptic(ms = 12) {
+    if (native()?.haptic) { try { native().haptic(ms); } catch (_) {} return; }
+    try { navigator.vibrate?.(ms); } catch (_) {}
+  }
+  function loadLocalState() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch (_) { return null; }
+  }
+  function saveLocalState() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ settings: state.settings, history: state.history.slice(-120) })); } catch (_) {}
+  }
+  window.__focusPaneBack = () => {
+    if (state.drawerOpen) { closeDrawer(); return true; }
+    if (state.musicPanel !== "none") { state.musicPanel = "none"; el.playerCard.dataset.panel = "none"; el.pcClosePanel.hidden = true; return true; }
+    if (state.musicView === "expanded") { setPlayerView("compact"); return true; }
+    return false;
+  };
   const $ = (id) => document.getElementById(id);
 
   const state = {
@@ -222,6 +253,7 @@
 
   function queueSave(partial) {
     Object.assign(state.settings, partial);
+    saveLocalState();
     if (!api()) return;
     clearTimeout(state.saveTimer);
     state.saveTimer = setTimeout(() => api().save_settings(partial).catch(() => {}), 180);
@@ -847,14 +879,15 @@
     if (state.mode === "pomodoro") { updateMiniView(text, progress, badge); syncGlyph(progress, badge, state.running); }
   }
   function togglePomodoro() {
+    haptic(14);
     if (state.running) {
       state.running = false; el.body.classList.remove("timer-running"); setBtnLabel(el.pomoStartLabel, el.pomoStartLabelClone, "Resume");
-      sceneEngine.pulse(0.6);
+      sceneEngine.pulse(0.6); syncWakeLock(false);
       if (state.overtime) { logCompletedSession(state.phase, (state.totalMs + state.elapsedMs) / 60000); state.overtime = false; state.elapsedMs = 0; }
     } else {
       state.running = true; state.lastTick = performance.now(); if (!state.sessionStartMs) state.sessionStartMs = Date.now();
       el.body.classList.add("timer-running"); setBtnLabel(el.pomoStartLabel, el.pomoStartLabelClone, "Pause");
-      sceneEngine.pulse(1.0, true);
+      sceneEngine.pulse(1.0, true); syncWakeLock(true);
     }
     renderPomodoro(); updateMiniView();
   }
@@ -878,7 +911,8 @@
   }
   function onPhaseComplete() {
     window.FocusAudio.playChime(state.settings.chime, state.settings.chimeVolume);
-    sceneEngine.pulse(1.35, true);
+    sceneEngine.pulse(1.35, true); haptic(60);
+    if (native()?.notifyComplete) { try { native().notifyComplete("FocusPane", state.phase === "focus" ? "Focus session complete!" : "Break finished — ready to focus."); } catch (_) {} }
     if (state.phase === "focus") {
       logCompletedSession("pomodoro", state.totalMs / 60000);
       if (state.settings.overtime && !state.settings.autoStart) { state.overtime = true; state.elapsedMs = 0; setBtnLabel(el.pomoStartLabel, el.pomoStartLabelClone, "End"); toast("Focus complete · overtime"); renderPomodoro(); return; }
@@ -891,6 +925,7 @@
     if (minutes < 0.5) return;
     const entry = { mode, minutes: Math.round(minutes * 10) / 10, completed: true };
     if (api()) api().log_session(entry).then((list) => { state.history = list || []; renderHistory(); }).catch(() => {});
+    else { state.history.push({ id: Date.now(), ts: new Date().toISOString(), date: new Date().toISOString().slice(0, 10), ...entry }); saveLocalState(); renderHistory(); }
   }
   function renderClock() {
     const now = new Date(); let h = now.getHours(); const m = now.getMinutes(), s = now.getSeconds();
@@ -1000,7 +1035,14 @@
     } catch (_) { toast("Mini window unavailable"); }
   }
   async function toggleFullscreen() {
-    if (!api()) { state.isFullscreen = !state.isFullscreen; wakeChrome(); return; }
+    if (native()?.toggleFullscreen) { native().toggleFullscreen(); state.isFullscreen = !state.isFullscreen; wakeChrome(); return; }
+    if (!api()) {
+      try {
+        if (!document.fullscreenElement) { await document.documentElement.requestFullscreen?.(); state.isFullscreen = true; }
+        else { await document.exitFullscreen?.(); state.isFullscreen = false; }
+      } catch (_) {}
+      wakeChrome(); return;
+    }
     state.isFullscreen = !!(await api().toggle_fullscreen()); wakeChrome(); syncIndicators();
   }
   function cycleTheme() {
@@ -1123,9 +1165,19 @@
     setInterval(() => { if (!document.hidden && !state.isMini && (state.musicTab === "system" || state.smtcPlaying)) refreshSMTC(false); }, 3200);
 
     $("btnPickFolder").addEventListener("click", async () => {
-      if (!api()) return;
-      const res = await api().pick_music_folder();
-      if (res?.tracks) { state.settings.localFolder = res.folder || ""; state.localTracks = res.tracks; state.localIdx = res.tracks.length ? 0 : -1; renderLocalTracks(); if (res.tracks.length) toast(`Loaded ${res.tracks.length} tracks`); }
+      if (api()) {
+        const res = await api().pick_music_folder();
+        if (res?.tracks) { state.settings.localFolder = res.folder || ""; state.localTracks = res.tracks; state.localIdx = res.tracks.length ? 0 : -1; renderLocalTracks(); if (res.tracks.length) toast(`Loaded ${res.tracks.length} tracks`); }
+      } else {
+        $("webAudioInput")?.click();
+      }
+    });
+    $("webAudioInput")?.addEventListener("change", (e) => {
+      const files = [...(e.target.files || [])];
+      if (!files.length) return;
+      state.localTracks = files.map((f, i) => ({ index: i, name: f.name.replace(/\.[^.]+$/, ""), file: f.name, url: URL.createObjectURL(f) }));
+      state.settings.localFolder = "Device Audio"; state.localIdx = 0;
+      renderLocalTracks(); toast(`Loaded ${files.length} track${files.length > 1 ? "s" : ""}`);
     });
     $("localSearch").addEventListener("input", (e) => { state.localFilter = e.target.value; renderLocalTracks(); });
     el.localAudio.addEventListener("play", () => { state.localPlaying = true; syncPlayerDisplay(); });
@@ -1153,9 +1205,26 @@
       if (res?.items?.length) { state.wallpaperPack = res.items; renderPackUI(); toast(`Imported ${res.items.length} wallpapers`); }
     });
     $("btnCustomWallpaper").addEventListener("click", async () => {
-      if (!api()) return;
-      const res = await api().pick_wallpaper();
-      if (res?.url) { state.customWallpaperUrl = res.url; queueSave({ theme: "custom", customWallpaper: res.path }); applySettings(); }
+      if (api()) {
+        const res = await api().pick_wallpaper();
+        if (res?.url) { state.customWallpaperUrl = res.url; queueSave({ theme: "custom", customWallpaper: res.path }); applySettings(); }
+      } else {
+        $("webMediaInput")?.click();
+      }
+    });
+    $("webMediaInput")?.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const objUrl = URL.createObjectURL(f);
+      if (f.type.startsWith("video/")) {
+        const id = `pack:local-${Date.now()}`;
+        state.wallpaperPack.push({ id, kind: "video", title: f.name.replace(/\.[^.]+$/, "").slice(0, 22), subtitle: "Local Video", url: objUrl, previewUrl: "" });
+        transitionTheme({ theme: id });
+      } else {
+        state.customWallpaperUrl = objUrl;
+        transitionTheme({ theme: "custom", customWallpaper: f.name });
+      }
+      toast("Wallpaper loaded");
     });
     document.querySelectorAll(".fp-card").forEach((b) => b.addEventListener("click", () => { queueSave({ fontStyle: b.dataset.font }); applySettings(); }));
     $("digitScaleRange").addEventListener("input", (e) => { queueSave({ digitScale: Number(e.target.value) }); applySettings(); });
@@ -1216,6 +1285,11 @@
   }
 
   async function init() {
+    if (isAndroid) el.body.classList.add("is-android", "is-mobile");
+    else if (isIOS) el.body.classList.add("is-ios", "is-mobile");
+    else if (!api() && !window.pywebview) el.body.classList.add("is-web");
+    if (isMobile) el.body.classList.add("is-mobile");
+
     initCursorAndSprings();
     initInterruptibleDrawer();
     bindEvents();
@@ -1241,6 +1315,11 @@
           state.customWallpaperUrl = data.customWallpaperUrl || "";
         }
       } catch (_) {}
+    } else {
+      const saved = loadLocalState();
+      if (saved?.settings) state.settings = Object.assign(state.settings, saved.settings);
+      if (saved?.history) state.history = saved.history;
+      state.musicTab = state.settings.musicTab || "ambient";
     }
 
     // Migrate old themes cleanly to Nothing OS (original!)
