@@ -10,13 +10,8 @@ android {
         applicationId = "com.kushal.focuspane"
         minSdk = 26
         targetSdk = 36
-        versionCode = 70
-        versionName = "7.0.0"
-    }
-
-    androidResources {
-        // Store MP4s uncompressed inside APK for instant zero-RAM mmap Range streaming!
-        noCompress += listOf("mp4", "woff2")
+        versionCode = 61
+        versionName = "6.1.0"
     }
 
     sourceSets {

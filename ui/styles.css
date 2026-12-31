@@ -70,11 +70,23 @@ iframe.bg-media { z-index: 0; }
   transition: opacity 0.55s var(--ease-standby), background 0.6s var(--ease-standby);
   --a1: rgba(30,58,138,0.48); --a2: rgba(79,70,229,0.40); --a3: rgba(15,23,42,0.56); --a4: rgba(99,102,241,0.28);
 }
-body.theme-apple .apple-layer { opacity: 1; }
+body.theme-apple .apple-layer,
+body.theme-rain .apple-layer,
+body.theme-forest .apple-layer,
+body.theme-cosmos .apple-layer,
+body.theme-dusk .apple-layer,
+body.theme-snow .apple-layer,
+body.theme-lofi .apple-layer { opacity: 1; }
 body.theme-apple.scene-aurora .apple-layer { background: #060d18; --a1: rgba(16,185,129,0.46); --a2: rgba(14,116,144,0.46); --a3: rgba(67,56,202,0.44); --a4: rgba(56,189,248,0.28); }
 body.theme-apple.scene-amber  .apple-layer { background: #140804; --a1: rgba(217,119,6,0.42); --a2: rgba(180,83,9,0.38); --a3: rgba(124,45,18,0.48); --a4: rgba(251,191,36,0.22); }
 body.theme-apple.scene-polar  .apple-layer { background: #06101c; --a1: rgba(56,189,248,0.42); --a2: rgba(30,58,138,0.48); --a3: rgba(14,165,233,0.32); --a4: rgba(186,230,253,0.18); }
 body.theme-apple.scene-velvet .apple-layer { background: #0c0816; --a1: rgba(139,92,246,0.46); --a2: rgba(99,102,241,0.42); --a3: rgba(192,132,252,0.28); --a4: rgba(67,26,128,0.48); }
+body.theme-rain .apple-layer   { background: #070d16; --a1: rgba(51,65,85,0.46); --a2: rgba(30,58,138,0.38); --a3: rgba(15,23,42,0.58); --a4: rgba(71,85,105,0.28); }
+body.theme-forest .apple-layer { background: #04110c; --a1: rgba(6,78,59,0.52); --a2: rgba(16,185,129,0.26); --a3: rgba(2,44,34,0.62); --a4: rgba(52,211,153,0.18); }
+body.theme-cosmos .apple-layer { background: #03050c; --a1: rgba(37,99,235,0.34); --a2: rgba(79,70,229,0.28); --a3: rgba(15,23,42,0.55); --a4: rgba(56,189,248,0.20); }
+body.theme-dusk .apple-layer   { background: #140608; --a1: rgba(185,28,28,0.38); --a2: rgba(234,88,12,0.28); --a3: rgba(127,29,29,0.45); --a4: rgba(251,146,60,0.18); }
+body.theme-snow .apple-layer   { background: #08121e; --a1: rgba(100,116,139,0.40); --a2: rgba(56,189,248,0.28); --a3: rgba(30,41,59,0.56); --a4: rgba(226,232,240,0.16); }
+body.theme-lofi .apple-layer   { background: #120b07; --a1: rgba(180,83,9,0.42); --a2: rgba(146,64,14,0.36); --a3: rgba(69,26,3,0.58); --a4: rgba(251,191,36,0.20); }
 .apple-layer i { position: absolute; border-radius: 50%; width: 66vmax; height: 66vmax; will-change: transform; }
 .apple-layer i:nth-child(1) { top: -24vmax; left: -16vmax; background: radial-gradient(circle, var(--a1) 0%, transparent 66%); animation: aDrift1 18s ease-in-out infinite alternate; }
 .apple-layer i:nth-child(2) { top: -18vmax; right: -20vmax; background: radial-gradient(circle, var(--a2) 0%, transparent 66%); animation: aDrift2 22s ease-in-out infinite alternate; }
@@ -569,7 +581,17 @@ input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.32); }
 .td-btn.neighbor { transform: translateY(-2px) scale(1.1); z-index: 2; }
 .td-btn.active { border-color: #fff; box-shadow: 0 0 14px rgba(255,255,255,0.35); }
 .td-nothing { background: radial-gradient(circle at 78% 28%, #d71921 0%, #d71921 16%, transparent 19%), radial-gradient(circle, rgba(255,255,255,0.22) 1px, transparent 1.2px) 0 0/6px 6px, #050506; }
-.td-apple   { background: linear-gradient(135deg, #10b981, #4338ca); }
+.td-apple   { background: linear-gradient(135deg, #0f172a, #312e81); }
+.td-aurora  { background: linear-gradient(135deg, #10b981, #4338ca); }
+.td-amber   { background: linear-gradient(135deg, #d97706, #7c2d12); }
+.td-polar   { background: linear-gradient(135deg, #38bdf8, #1e3a8a); }
+.td-velvet  { background: linear-gradient(135deg, #8b5cf6, #431a80); }
+.td-rain    { background: linear-gradient(160deg, #0f172a, #1e3a8a 60%, #334155); }
+.td-forest  { background: linear-gradient(160deg, #022c22, #065f46 58%, #10b981); }
+.td-cosmos  { background: radial-gradient(circle at 60% 45%, #3b82f6, transparent 58%), #03050c; }
+.td-dusk    { background: linear-gradient(155deg, #450a0a, #991b1b 55%, #ea580c); }
+.td-snow    { background: linear-gradient(160deg, #0f172a, #475569 65%, #cbd5e1); }
+.td-lofi    { background: linear-gradient(155deg, #29150b, #78350f 60%, #d97706); }
 .td-pack    { background: linear-gradient(135deg, #27272a, #52525b); }
 
 .hint-minimal {
@@ -695,6 +717,12 @@ body.mini-mode .mini-shell { position: relative; z-index: 5; width: 100%; height
 .tpc-nothing span { font-family: "FP Doto", var(--font-mono); font-weight: 700; letter-spacing: 0.08em; }
 .tpc-ndot { position: absolute; top: 7px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: #d71921; box-shadow: 0 0 8px #d71921; z-index: 2; }
 .tpc-apple { background: radial-gradient(circle at 22% 30%, #10b981, transparent 60%), radial-gradient(circle at 80% 72%, #4338ca, transparent 58%), #060d18; }
+.tpc-rain   { background: linear-gradient(160deg, #0f172a, #1e3a8a 60%, #334155); }
+.tpc-forest { background: linear-gradient(160deg, #022c22, #065f46 58%, #059669); }
+.tpc-cosmos { background: radial-gradient(circle at 65% 42%, #2563eb, transparent 52%), radial-gradient(circle at 28% 72%, #4f46e5, transparent 55%), #03050c; }
+.tpc-dusk   { background: linear-gradient(155deg, #450a0a, #991b1b 56%, #ea580c); }
+.tpc-snow   { background: linear-gradient(160deg, #0f172a, #334155 58%, #94a3b8); }
+.tpc-lofi   { background: radial-gradient(circle at 72% 32%, #d97706, transparent 56%), linear-gradient(155deg, #1c0f08, #78350f); }
 .tpc-vid { background: linear-gradient(135deg, #18181b, #27272a); }
 .tpc-badge { position: absolute; bottom: 5px; right: 5px; z-index: 2; font-size: 8px; font-weight: 700; letter-spacing: 0.08em; padding: 2px 5px; border-radius: 4px; background: rgba(0,0,0,0.72); color: #fff; backdrop-filter: blur(4px); }
 .tpc-info { display: flex; flex-direction: column; gap: 1px; padding: 0 2px 2px; min-width: 0; }
@@ -802,68 +830,8 @@ body.theme-switching .zen-timer-wrap {
   100% { opacity: 1;    transform: translateY(0) scale(1); }
 }
 
-/* Smooth fade-in + subtle Ken-Burns settle on live wallpaper switches */
-.bg-media { transition: opacity 0.42s var(--ease-standby), transform 0.72s var(--ease-standby); }
-.bg-media.video-entering { animation: vidSettle 0.72s var(--ease-standby) both; }
-@keyframes vidSettle {
-  0%   { opacity: 0.28; transform: scale(1.045); }
-  100% { opacity: 1;    transform: scale(1); }
-}
-
-/* Zero-RAM DOM tap-ripple rings (works smoothly even over live MP4 videos!) */
-.ripple-layer { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
-.tap-ripple {
-  position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px;
-  border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.52);
-  transform: scale(0.4); opacity: 0.85;
-  animation: tapRipple 0.68s var(--ease-out) forwards;
-}
-.tap-ripple.accent { border-color: var(--accent); }
-@keyframes tapRipple {
-  to { transform: scale(11); opacity: 0; }
-}
-
-/* Tactile Timer Beat Pop on Start/Pause/Reset/+5m */
-.timer-beat { animation: timerBeat 0.36s var(--spring); }
-@keyframes timerBeat {
-  0%   { transform: scale(0.955); }
-  55%  { transform: scale(1.03); }
-  100% { transform: scale(1); }
-}
-
-/* Breathing luminous sheen along active progress line */
-.progress-line { overflow: hidden; }
-body.timer-running .progress-line i { position: relative; }
-body.timer-running .progress-line::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
-  transform: translateX(-100%);
-  animation: lineSheen 2.8s var(--ease-standby) infinite;
-  pointer-events: none;
-}
-@keyframes lineSheen {
-  0%   { transform: translateX(-100%); }
-  60%, 100% { transform: translateX(120%); }
-}
-
-/* Staggered spring entrance on Settings cards when tab opens */
-.sm-pane.active .theme-pro-card,
-.sm-pane.active .fp-card,
-.sm-pane.active .ap-card { animation: cardPop 0.34s var(--spring) backwards; }
-.sm-pane.active .theme-pro-card:nth-child(2), .sm-pane.active .fp-card:nth-child(2) { animation-delay: 28ms; }
-.sm-pane.active .theme-pro-card:nth-child(3), .sm-pane.active .fp-card:nth-child(3) { animation-delay: 56ms; }
-.sm-pane.active .theme-pro-card:nth-child(4), .sm-pane.active .fp-card:nth-child(4) { animation-delay: 84ms; }
-.sm-pane.active .theme-pro-card:nth-child(5), .sm-pane.active .fp-card:nth-child(5) { animation-delay: 112ms; }
-.sm-pane.active .theme-pro-card:nth-child(6), .sm-pane.active .fp-card:nth-child(6) { animation-delay: 140ms; }
-.sm-pane.active .theme-pro-card:nth-child(n+7) { animation-delay: 165ms; }
-@keyframes cardPop {
-  from { opacity: 0; transform: translateY(10px) scale(0.96); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-/* Subtle active pulse glow on selected theme dock thumbnail */
-.td-btn.active { border-color: #fff; box-shadow: 0 0 16px rgba(255,255,255,0.42); transform: translateY(-2px) scale(1.06); }
-body.theme-switching .topbar { opacity: 0.78; transition: opacity 0.24s ease; }
+/* Smooth fade-in on untouched user background videos */
+.bg-media { transition: opacity 0.36s var(--ease-standby); }
 
 /* STACKED TOAST NOTIFICATIONS (depth scaling + vertical stack!) */
 .toast-stack { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); width: 320px; height: 90px; pointer-events: none; z-index: 60; }
