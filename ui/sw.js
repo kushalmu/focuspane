@@ -1,5 +1,8 @@
-/* FocusPane Offline Service Worker (PWA for iOS, iPadOS, Android & Desktop Web) */
-const CACHE = "focuspane-v6.1.0";
+/* FocusPane v7.0.0 Offline Service Worker (iOS, iPadOS, Android & Desktop Web)
+ * Pre-caches core shell, all 13 bundled fonts, and all 9 tiny wallpaper thumbnails (~97 KB).
+ * MP4 Range requests pass cleanly through to network (required by iOS Safari!) and avoid huge install bloat.
+ */
+const CACHE = "focuspane-v7.0.0";
 const ASSETS = [
   "./",
   "./index.html",
@@ -26,6 +29,15 @@ const ASSETS = [
   "./fonts/anton.woff2",
   "./fonts/unbounded.woff2",
   "./fonts/space-grotesk.woff2",
+  "./wallpapers/misty-torii.jpg",
+  "./wallpapers/deep-starfield.jpg",
+  "./wallpapers/winter-snow.jpg",
+  "./wallpapers/forest-katana.jpg",
+  "./wallpapers/midnight-ocean.jpg",
+  "./wallpapers/porsche-gt3-rs.jpg",
+  "./wallpapers/samurai-flowers.jpg",
+  "./wallpapers/blue-blackhole.jpg",
+  "./wallpapers/peerless-katana.jpg",
 ];
 
 self.addEventListener("install", (event) => {
@@ -47,6 +59,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Never intercept Range requests or MP4 streaming (iOS Safari requires native 206 responses!)
+  if (req.headers.has("range") || url.pathname.endsWith(".mp4") || url.pathname.endsWith(".webm")) return;
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;

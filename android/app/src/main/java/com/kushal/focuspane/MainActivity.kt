@@ -83,9 +83,51 @@ class MainActivity : Activity() {
                     val rawPath = uri.path?.trimStart('/').orEmpty().ifEmpty { "index.html" }
                     // Strictly reject path traversal
                     if (rawPath.contains("..")) return null
+                    val mime = mimeFor(rawPath)
+                    val isBinary = rawPath.endsWith(".mp4", true) || rawPath.endsWith(".jpg", true) ||
+                        rawPath.endsWith(".jpeg", true) || rawPath.endsWith(".png", true) ||
+                        rawPath.endsWith(".webp", true) || rawPath.endsWith(".woff2", true)
+                    val enc = if (isBinary) null else "UTF-8"
+
+                    // Real HTTP 206 Range support for instant, seamless MP4 looping on Android WebView!
+                    if (rawPath.endsWith(".mp4", true)) {
+                        try {
+                            val afd = assets.openFd(rawPath)
+                            val total = afd.length
+                            val rangeHeader = request.requestHeaders?.entries
+                                ?.firstOrNull { it.key.equals("Range", ignoreCase = true) }?.value
+                            if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+                                val spec = rangeHeader.removePrefix("bytes=").substringBefore(",").trim()
+                                val parts = spec.split("-")
+                                val start = parts.getOrNull(0)?.toLongOrNull() ?: 0L
+                                val end = parts.getOrNull(1)?.toLongOrNull()?.coerceAtMost(total - 1) ?: (total - 1)
+                                if (start in 0..end && end < total) {
+                                    val len = end - start + 1
+                                    val fis = afd.createInputStream()
+                                    if (start > 0) fis.skip(start)
+                                    val headers = mapOf(
+                                        "Accept-Ranges" to "bytes",
+                                        "Content-Range" to "bytes $start-$end/$total",
+                                        "Content-Length" to len.toString(),
+                                        "Cache-Control" to "public, max-age=31536000, immutable"
+                                    )
+                                    return WebResourceResponse(mime, null, 206, "Partial Content", headers, fis)
+                                }
+                            }
+                            val headers = mapOf(
+                                "Accept-Ranges" to "bytes",
+                                "Content-Length" to total.toString(),
+                                "Cache-Control" to "public, max-age=31536000, immutable"
+                            )
+                            return WebResourceResponse(mime, null, 200, "OK", headers, afd.createInputStream())
+                        } catch (_: Exception) {
+                            // Fall through to normal stream
+                        }
+                    }
+
                     return try {
                         val stream = assets.open(rawPath)
-                        WebResourceResponse(mimeFor(rawPath), "UTF-8", stream)
+                        WebResourceResponse(mime, enc, stream)
                     } catch (_: Exception) {
                         null
                     }
@@ -128,6 +170,8 @@ class MainActivity : Activity() {
         path.endsWith(".woff2", true) -> "font/woff2"
         path.endsWith(".png", true) -> "image/png"
         path.endsWith(".jpg", true) || path.endsWith(".jpeg", true) -> "image/jpeg"
+        path.endsWith(".mp4", true) -> "video/mp4"
+        path.endsWith(".webm", true) -> "video/webm"
         path.endsWith(".svg", true) -> "image/svg+xml"
         path.endsWith(".webp", true) -> "image/webp"
         else -> "application/octet-stream"

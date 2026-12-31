@@ -6,18 +6,20 @@
   const OPACITY_STEPS = [1.0, 0.88, 0.72, 0.56];
   const FONT_CLASSES = ["auto", "doto", "dot", "silkscreen", "pixelify", "pixel", "fearica", "orbitron", "editorial", "enegma", "defloria", "choed", "nugget", "oline", "fagor", "dotgothic", "seg", "bahnschrift", "mono", "light"];
   const APPLE_SCENES = ["midnight", "aurora", "amber", "polar", "velvet"];
-  const BUILTIN_ATMOS = ["rain", "forest", "cosmos", "dusk", "snow", "lofi"];
-  const BUILTIN_META = {
-    nothing: { title: "Nothing OS",     sub: "Glyph Rings · ",    cls: "td-nothing", bg: "radial-gradient(circle, rgba(255,255,255,0.18) 1px, transparent 1.2px) 0 0/10px 10px, #050506", line: "#d71921" },
-    rain:    { title: "Rainy Window",   sub: "Rain & Bokeh · ",   cls: "td-rain",    bg: "linear-gradient(160deg, #0f172a, #1e3a8a 60%, #334155)", line: "#93c5fd" },
-    forest:  { title: "Misty Forest",   sub: "Mist & Fireflies · ", cls: "td-forest", bg: "linear-gradient(160deg, #022c22, #065f46 58%, #059669)", line: "#6ee7b7" },
-    cosmos:  { title: "Deep Cosmos",    sub: "Starfield Halo · ", cls: "td-cosmos",  bg: "radial-gradient(circle at 65% 42%, #2563eb, transparent 52%), #03050c", line: "#60a5fa" },
-    dusk:    { title: "Crimson Dusk",   sub: "Drift Petals · ",   cls: "td-dusk",    bg: "linear-gradient(155deg, #450a0a, #991b1b 56%, #ea580c)", line: "#fb923c" },
-    snow:    { title: "Winter Snow",    sub: "Arctic Snowfall · ", cls: "td-snow",   bg: "linear-gradient(160deg, #0f172a, #334155 58%, #94a3b8)", line: "#e2e8f0" },
-    lofi:    { title: "Warm Lo-Fi",     sub: "Candlelit Glow · ", cls: "td-lofi",    bg: "radial-gradient(circle at 72% 32%, #d97706, transparent 56%), #1c0f08", line: "#fdba74" },
-  };
+  // Built-in ultra-compressed 9 real MP4 live wallpapers (6.36 MB total, 100% offline on Windows/Android/iOS!)
+  const BUNDLED_WALLPAPERS = [
+    { id: "pack:misty-torii",     kind: "video", title: "Misty Torii Gate",    subtitle: "Live Video", url: "wallpapers/misty-torii.mp4",     previewUrl: "wallpapers/misty-torii.jpg" },
+    { id: "pack:deep-starfield",  kind: "video", title: "Deep Starfield",      subtitle: "Live Video", url: "wallpapers/deep-starfield.mp4",  previewUrl: "wallpapers/deep-starfield.jpg" },
+    { id: "pack:winter-snow",     kind: "video", title: "Winter Snow Forest",  subtitle: "Live Video", url: "wallpapers/winter-snow.mp4",     previewUrl: "wallpapers/winter-snow.jpg" },
+    { id: "pack:forest-katana",   kind: "video", title: "Forest Katana",       subtitle: "Live Video", url: "wallpapers/forest-katana.mp4",   previewUrl: "wallpapers/forest-katana.jpg" },
+    { id: "pack:midnight-ocean",  kind: "video", title: "Midnight Ocean",      subtitle: "Live Video", url: "wallpapers/midnight-ocean.mp4",  previewUrl: "wallpapers/midnight-ocean.jpg" },
+    { id: "pack:porsche-gt3-rs",  kind: "video", title: "Porsche 911 GT3 RS",  subtitle: "Live Video", url: "wallpapers/porsche-gt3-rs.mp4",  previewUrl: "wallpapers/porsche-gt3-rs.jpg" },
+    { id: "pack:samurai-flowers", kind: "video", title: "Samurai Flowers",     subtitle: "Live Video", url: "wallpapers/samurai-flowers.mp4", previewUrl: "wallpapers/samurai-flowers.jpg" },
+    { id: "pack:blue-blackhole",  kind: "video", title: "Blue Black Hole",     subtitle: "Live Video", url: "wallpapers/blue-blackhole.mp4",  previewUrl: "wallpapers/blue-blackhole.jpg" },
+    { id: "pack:peerless-katana", kind: "video", title: "Peerless Katana",     subtitle: "Live Video", url: "wallpapers/peerless-katana.mp4", previewUrl: "wallpapers/peerless-katana.jpg" },
+  ];
   const PRESET_LABELS = { "cosmic": "Cosmic Space", "ocean": "Ocean Waves", "cafe": "Cozy Café", "rainy-study": "Rainy Study", "night-drive": "Midnight Hum", "forest-calm": "Forest Calm", "cozy-fire": "Fireplace", "deep-brown": "Deep Brown", "silence": "Silence" };
-  const THEME_AUDIO_MAP = { "nothing": "deep-brown", "apple": "deep-brown", "rain": "rainy-study", "forest": "forest-calm", "cosmos": "cosmic", "dusk": "night-drive", "snow": "deep-brown", "lofi": "cozy-fire", "custom": "rainy-study" };
+  const THEME_AUDIO_MAP = { "nothing": "deep-brown", "apple": "deep-brown", "custom": "rainy-study" };
   const FONT_LABELS = {
     auto: "Outfit Light", doto: "Nothing Doto", dot: "Nothing LED", silkscreen: "Matrix Pixel",
     pixelify: "Pixelify", pixel: "Block Pixel", fearica: "Fearica", orbitron: "Orbitron",
@@ -29,20 +31,14 @@
     const k = String(themeId || "").toLowerCase();
     if (k === "nothing") return "dot";
     if (k === "apple") return "auto";
-    if (k === "rain") return "defloria";
-    if (k === "forest") return "light";
-    if (k === "cosmos") return "fearica";
-    if (k === "dusk") return "enegma";
-    if (k === "snow") return "auto";
-    if (k === "lofi") return "editorial";
     if (k.includes("misty-torii")) return "defloria";
-    if (k.includes("14820543")) return "auto";
+    if (k.includes("deep-starfield") || k.includes("14820543")) return "auto";
     if (k.includes("winter-snow")) return "light";
-    if (k.includes("1769180461")) return "nugget";
-    if (k.includes("71122")) return "editorial";
+    if (k.includes("forest-katana") || k.includes("1769180461")) return "nugget";
+    if (k.includes("midnight-ocean") || k.includes("71122")) return "editorial";
     if (k.includes("porsche")) return "orbitron";
-    if (k.includes("samurai-in-white-flowers")) return "choed";
-    if (k.includes("bluespace") || k.includes("blackhole")) return "fearica";
+    if (k.includes("samurai-flowers") || k.includes("samurai-in-white-flowers")) return "choed";
+    if (k.includes("blue-blackhole") || k.includes("bluespace") || k.includes("blackhole")) return "fearica";
     if (k.includes("peerless-katana")) return "enegma";
     return "auto";
   }
@@ -180,6 +176,7 @@
     bgVideo: $("bgVideo"),
     bgFrame: $("bgFrame"),
     bgImage: $("bgImage"),
+    rippleLayer: $("rippleLayer"),
     canvas: $("bgCanvas"),
     modeDock: $("modeDock"),
     modeIndicator: $("modeIndicator"),
@@ -483,30 +480,55 @@
     const isPack = theme.startsWith("pack:");
     const isCustom = theme === "custom" && !!state.customWallpaperUrl;
 
-    // Reset all media layers cleanly
-    el.bgVideo.hidden = true; el.bgVideo.pause();
     el.bgFrame.hidden = true; el.bgFrame.src = "about:blank";
     el.bgImage.hidden = true;
 
     if (isPack) {
       const item = getPackItem(theme);
-      if (item) {
-        if (item.kind === "video") {
-          if (el.bgVideo.src !== item.url) el.bgVideo.src = item.url;
-          el.bgVideo.hidden = false;
-          el.bgVideo.play().catch(() => {});
-        } else if (item.kind === "html") {
-          if (el.bgFrame.src !== item.url) el.bgFrame.src = item.url;
-          el.bgFrame.hidden = false;
-        } else if (item.kind === "image") {
-          el.bgImage.src = item.url;
-          el.bgImage.hidden = false;
+      if (item && item.kind === "video") {
+        const curAttr = el.bgVideo.getAttribute("src") || "";
+        if (item.previewUrl) el.bgVideo.poster = item.previewUrl;
+        if (curAttr !== item.url) {
+          el.bgVideo.classList.remove("video-entering");
+          el.bgVideo.src = item.url;
+          void el.bgVideo.offsetWidth;
+          el.bgVideo.classList.add("video-entering");
         }
+        el.bgVideo.hidden = false;
+        el.bgVideo.play().catch(() => {});
+        return;
+      } else if (item && item.kind === "html") {
+        releaseVideo();
+        if (el.bgFrame.src !== item.url) el.bgFrame.src = item.url;
+        el.bgFrame.hidden = false;
+        return;
+      } else if (item && item.kind === "image") {
+        releaseVideo();
+        el.bgImage.src = item.url;
+        el.bgImage.hidden = false;
+        return;
       }
-    } else if (isCustom) {
+    }
+    releaseVideo();
+    if (isCustom) {
       el.bgImage.src = state.customWallpaperUrl;
       el.bgImage.hidden = false;
     }
+  }
+  function releaseVideo() {
+    if (!el.bgVideo.hidden || el.bgVideo.hasAttribute("src")) {
+      el.bgVideo.pause();
+      el.bgVideo.hidden = true;
+      // Immediately release hardware video decoder RAM when switching away from MP4!
+      el.bgVideo.removeAttribute("src");
+      el.bgVideo.removeAttribute("poster");
+      try { el.bgVideo.load(); } catch (_) {}
+    }
+  }
+  function beatTimer() {
+    const wrap = state.mode === "pomodoro" ? el.pomoTimeSans?.parentElement : state.mode === "stopwatch" ? el.swTimeSans?.parentElement : null;
+    if (!wrap || state.settings.motion === "still") return;
+    wrap.classList.remove("timer-beat"); void wrap.offsetWidth; wrap.classList.add("timer-beat");
   }
 
   /* =============================================================
@@ -558,7 +580,7 @@
           const active = state.settings.theme === item.id ? " active" : "";
           return `<button class="theme-pro-card spot-card tactile${active}" data-theme="${item.id}" title="${item.title} · ${fLabel}">
             <div class="tpc-art tpc-vid">${thumbHtml}<em class="tpc-badge">${badge}</em></div>
-            <div class="tpc-info"><strong>${item.title}</strong><span>${fLabel} · Untouched</span></div>
+            <div class="tpc-info"><strong>${item.title}</strong><span>${fLabel} · Live Loop</span></div>
           </button>`;
         }).join("");
         grid.querySelectorAll("[data-theme]").forEach((btn) => btn.addEventListener("click", () => {
@@ -568,28 +590,15 @@
     }
     if (dots) {
       const items = [
-        { id: "nothing", scene: "",         title: "Nothing OS",      font: FONT_LABELS[matchedFontForTheme("nothing")], cls: "td-nothing", prev: "" },
-        { id: "apple",   scene: "midnight", title: "StandBy Midnight", font: FONT_LABELS[matchedFontForTheme("apple")],  cls: "td-apple",   prev: "" },
-        { id: "apple",   scene: "aurora",   title: "StandBy Aurora",  font: FONT_LABELS[matchedFontForTheme("apple")],   cls: "td-aurora",  prev: "" },
-        { id: "apple",   scene: "amber",    title: "StandBy Amber",   font: FONT_LABELS[matchedFontForTheme("apple")],   cls: "td-amber",   prev: "" },
-        { id: "apple",   scene: "polar",    title: "StandBy Polar",   font: FONT_LABELS[matchedFontForTheme("apple")],   cls: "td-polar",   prev: "" },
-        { id: "apple",   scene: "velvet",   title: "StandBy Velvet",  font: FONT_LABELS[matchedFontForTheme("apple")],   cls: "td-velvet",  prev: "" },
-        { id: "rain",    scene: "",         title: "Rainy Window",    font: FONT_LABELS[matchedFontForTheme("rain")],    cls: "td-rain",    prev: "" },
-        { id: "forest",  scene: "",         title: "Misty Forest",    font: FONT_LABELS[matchedFontForTheme("forest")],  cls: "td-forest",  prev: "" },
-        { id: "cosmos",  scene: "",         title: "Deep Cosmos",     font: FONT_LABELS[matchedFontForTheme("cosmos")],  cls: "td-cosmos",  prev: "" },
-        { id: "dusk",    scene: "",         title: "Crimson Dusk",    font: FONT_LABELS[matchedFontForTheme("dusk")],    cls: "td-dusk",    prev: "" },
-        { id: "snow",    scene: "",         title: "Winter Snow",     font: FONT_LABELS[matchedFontForTheme("snow")],    cls: "td-snow",    prev: "" },
-        { id: "lofi",    scene: "",         title: "Warm Lo-Fi",      font: FONT_LABELS[matchedFontForTheme("lofi")],    cls: "td-lofi",    prev: "" },
-        ...state.wallpaperPack.slice(0, 9).map((it) => ({
-          id: it.id, scene: "", title: it.title, font: FONT_LABELS[matchedFontForTheme(it.id)] || "Auto", cls: "td-pack", prev: it.previewUrl || "",
+        { id: "nothing", title: "Nothing OS",    font: FONT_LABELS[matchedFontForTheme("nothing")], cls: "td-nothing", prev: "" },
+        { id: "apple",   title: "Apple StandBy", font: FONT_LABELS[matchedFontForTheme("apple")],   cls: "td-apple",   prev: "" },
+        ...state.wallpaperPack.map((it) => ({
+          id: it.id, title: it.title, font: FONT_LABELS[matchedFontForTheme(it.id)] || "Auto", cls: "td-pack", prev: it.previewUrl || "",
         })),
       ];
       dots.innerHTML = items.map((it) => {
         const st = it.prev ? `style="background-image:url('${it.prev}')"` : "";
-        const isAct = it.id === "apple"
-          ? (state.settings.theme === "apple" && state.settings.scene === it.scene)
-          : state.settings.theme === it.id;
-        return `<button class="td-btn${isAct ? " active" : ""}" data-qtheme="${it.id}" data-qscene="${it.scene}" data-title="${it.title}" data-font="${it.font}"><i class="${it.cls}" ${st}></i></button>`;
+        return `<button class="td-btn${state.settings.theme === it.id ? " active" : ""}" data-qtheme="${it.id}" data-title="${it.title}" data-font="${it.font}"><i class="${it.cls}" ${st}></i></button>`;
       }).join("");
       const btns = [...dots.querySelectorAll("[data-qtheme]")];
       btns.forEach((b, idx) => {
@@ -603,10 +612,8 @@
           });
         }
         b.addEventListener("click", () => {
-          const patch = { theme: b.dataset.qtheme };
-          if (b.dataset.qscene) patch.scene = b.dataset.qscene;
           haptic(10);
-          transitionTheme(patch, b.dataset.title);
+          transitionTheme({ theme: b.dataset.qtheme }, b.dataset.title);
         });
       });
       if (canHover) {
@@ -619,7 +626,7 @@
   }
 
   function allThemeIds() {
-    return ["nothing", "apple", ...BUILTIN_ATMOS, ...state.wallpaperPack.map((x) => x.id)];
+    return ["nothing", "apple", ...state.wallpaperPack.map((x) => x.id)];
   }
 
   function updateSettingsPreview() {
@@ -627,10 +634,9 @@
     const pv = $("smPreview"), tm = $("smpTime"), ln = $("smpLine");
     if (!pv || !tm || !ln) return;
     let label = "Nothing OS", sub = "Glyph Rings · ";
-    if (BUILTIN_META[s.theme]) {
-      const bm = BUILTIN_META[s.theme];
-      label = bm.title; sub = bm.sub;
-      pv.style.background = bm.bg; ln.style.background = bm.line;
+    if (s.theme === "nothing") {
+      pv.style.background = "radial-gradient(circle, rgba(255,255,255,0.18) 1px, transparent 1.2px) 0 0/10px 10px, #050506";
+      ln.style.background = "#d71921";
     } else if (s.theme === "apple") {
       const m = {
         midnight: "radial-gradient(circle at 22% 30%, #312e81, transparent 62%), radial-gradient(circle at 80% 72%, #1e3a8a, transparent 58%), #060912",
@@ -657,10 +663,9 @@
 
   function applySettings() {
     const s = state.settings;
-    el.body.classList.remove("theme-nothing", "theme-apple", "theme-pack", "theme-custom", ...BUILTIN_ATMOS.map((t) => `theme-${t}`));
+    el.body.classList.remove("theme-nothing", "theme-apple", "theme-pack", "theme-custom");
     if (s.theme === "nothing") el.body.classList.add("theme-nothing");
     else if (s.theme === "apple") el.body.classList.add("theme-apple");
-    else if (BUILTIN_ATMOS.includes(s.theme)) el.body.classList.add(`theme-${s.theme}`);
     else if (s.theme.startsWith("pack:")) el.body.classList.add("theme-pack");
     else el.body.classList.add("theme-custom");
 
@@ -676,7 +681,7 @@
     el.body.classList.toggle("hover-reveal-on", !!s.hoverReveal);
     if (!s.hoverReveal) el.body.classList.remove("chrome-idle");
 
-    const isSamuraiFlowers = s.theme.toLowerCase().includes("samurai-in-white-flowers");
+    const isSamuraiFlowers = s.theme.toLowerCase().includes("samurai-flowers") || s.theme.toLowerCase().includes("samurai-in-white-flowers");
     const isPorsche = s.theme.toLowerCase().includes("porsche");
     el.body.classList.toggle("pack-samurai-flowers", isSamuraiFlowers);
     el.body.classList.toggle("pack-porsche", isPorsche);
@@ -693,7 +698,7 @@
     sceneEngine.configure({ theme: s.theme, scene: s.scene, motion: s.motion, cursorFx: !!s.cursorFx });
 
     document.querySelectorAll(".theme-pro-card").forEach((b) => b.classList.toggle("active", b.dataset.theme === s.theme));
-    document.querySelectorAll(".td-btn").forEach((b) => b.classList.toggle("active", b.dataset.qtheme === "apple" ? (s.theme === "apple" && b.dataset.qscene === s.scene) : b.dataset.qtheme === s.theme));
+    document.querySelectorAll(".td-btn").forEach((b) => b.classList.toggle("active", b.dataset.qtheme === s.theme));
     document.querySelectorAll(".v-pill").forEach((b) => b.classList.toggle("active", b.dataset.scene === s.scene));
     document.querySelectorAll(".fp-card").forEach((b) => b.classList.toggle("active", b.dataset.font === s.fontStyle));
     document.querySelectorAll(".swatch").forEach((b) => b.classList.toggle("active", b.dataset.accent.toLowerCase() === s.accent.toLowerCase()));
@@ -934,7 +939,7 @@
     if (state.mode === "pomodoro") { updateMiniView(text, progress, badge); syncGlyph(progress, badge, state.running); }
   }
   function togglePomodoro() {
-    haptic(14);
+    haptic(14); beatTimer();
     if (state.running) {
       state.running = false; el.body.classList.remove("timer-running"); setBtnLabel(el.pomoStartLabel, el.pomoStartLabelClone, "Resume");
       sceneEngine.pulse(0.6); syncWakeLock(false);
@@ -946,9 +951,10 @@
     }
     renderPomodoro(); updateMiniView();
   }
-  function resetPomodoro() { if (state.phase === "flow" && state.elapsedMs >= 60000) logCompletedSession("flow", state.elapsedMs / 60000); setPhase(state.phase, true); }
+  function resetPomodoro() { beatTimer(); if (state.phase === "flow" && state.elapsedMs >= 60000) logCompletedSession("flow", state.elapsedMs / 60000); setPhase(state.phase, true); }
   function extendPomodoro(m = 5) {
     if (state.phase === "flow") return;
+    beatTimer();
     if (state.overtime) { state.overtime = false; state.elapsedMs = 0; state.remainingMs = m * 60000; state.totalMs = Math.max(state.totalMs, m * 60000); }
     else { state.remainingMs += m * 60000; state.totalMs += m * 60000; }
     toast(`+${m}m added`); renderPomodoro();
@@ -1353,6 +1359,22 @@
       if (el.modeDock) ro.observe(el.modeDock);
       if (el.pomoSubDock) ro.observe(el.pomoSubDock);
     }
+    // Pause live video in background to save battery & RAM; resume on foreground!
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { if (!el.bgVideo.hidden) el.bgVideo.pause(); }
+      else if (!el.bgVideo.hidden && state.settings.theme.startsWith("pack:")) { el.bgVideo.play().catch(() => {}); }
+    });
+    // Zero-RAM DOM tap ripple over empty stage (works seamlessly on top of live MP4 wallpapers!)
+    window.addEventListener("pointerdown", (e) => {
+      if (state.settings.motion === "still" || !el.rippleLayer) return;
+      if (!state.settings.theme.startsWith("pack:") && state.settings.theme !== "custom") return;
+      if (e.target.closest("button, input, select, .settings-modal, .player-card, .mini-shell")) return;
+      const r = document.createElement("span");
+      r.className = "tap-ripple" + (state.settings.accent !== "#ffffff" ? " accent" : "");
+      r.style.left = `${e.clientX}px`; r.style.top = `${e.clientY}px`;
+      el.rippleLayer.appendChild(r);
+      setTimeout(() => r.remove(), 720);
+    }, { passive: true });
     // Unlock Web Audio Context on first user gesture for iOS Safari
     const unlockAudio = () => { try { window.FocusAudio.ensureContext?.(); } catch (_) {} };
     window.addEventListener("touchstart", unlockAudio, { once: true, passive: true });
@@ -1397,8 +1419,24 @@
       state.musicTab = state.settings.musicTab || "ambient";
     }
 
+    // Always include all 9 built-in ultra-small live MP4 wallpapers on EVERY platform (Windows, Android, iOS/Web)!
+    // On Windows desktop, if the user also has untouched high-res originals in data/wallpapers-pack/, keep them merged cleanly.
+    const bundledIds = new Set(BUNDLED_WALLPAPERS.map((w) => w.id));
+    if (!state.wallpaperPack || !state.wallpaperPack.length) {
+      state.wallpaperPack = BUNDLED_WALLPAPERS.slice();
+    } else if (!api()) {
+      state.wallpaperPack = BUNDLED_WALLPAPERS.slice();
+    } else {
+      // Desktop Python returned untouched pack items — keep any extra custom zips, otherwise keep exact 9 with crisp titles
+      const extras = state.wallpaperPack.filter((it) => {
+        const key = it.id.toLowerCase();
+        return !bundledIds.has(key) && !["misty-torii","14820543","winter-snow","1769180461","71122","porsche","samurai-in-white-flowers","bluespace","peerless-katana"].some((m) => key.includes(m));
+      });
+      state.wallpaperPack = [...state.wallpaperPack.filter((it) => !extras.includes(it)), ...extras];
+    }
+
     // Migrate old themes cleanly to Nothing OS (original!)
-    const valid = state.settings.theme === "nothing" || state.settings.theme === "apple" || BUILTIN_ATMOS.includes(state.settings.theme) || state.settings.theme === "custom" || !!getPackItem(state.settings.theme);
+    const valid = state.settings.theme === "nothing" || state.settings.theme === "apple" || state.settings.theme === "custom" || !!getPackItem(state.settings.theme);
     if (!valid) { state.settings.theme = "nothing"; state.settings.scene = "midnight"; }
     if (state.settings.theme === "apple" && !APPLE_SCENES.includes(state.settings.scene)) state.settings.scene = "midnight";
 
