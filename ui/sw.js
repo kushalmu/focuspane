@@ -1,5 +1,5 @@
 /* FocusPane Offline Service Worker (PWA for iOS, iPadOS, Android & Desktop Web) */
-const CACHE = "focuspane-v6.0.0";
+const CACHE = "focuspane-v6.1.0";
 const ASSETS = [
   "./",
   "./index.html",

@@ -8,7 +8,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-white.svg?style=flat-square)](LICENSE)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Android%20%7C%20iOS%20PWA-0078D4?style=flat-square)](#download--install)
-[![Offline](https://img.shields.io/badge/Offline-100%25-22c55e?style=flat-square)](#whats-new-in-v600)
+[![Offline](https://img.shields.io/badge/Offline-100%25-22c55e?style=flat-square)](#whats-new-in-v610)
 [![Latest Release](https://img.shields.io/github/v/release/kushalmu/focuspane?style=flat-square&color=f59e0b)](https://github.com/kushalmu/focuspane/releases/latest)
 
 ![FocusPane — Live Demo](assets/demo.gif)
@@ -19,13 +19,13 @@
 
 ## Download & Install
 
-Grab the ready-to-run builds from the **[Latest Release (v6.0.0)](https://github.com/kushalmu/focuspane/releases/latest)**:
+Grab the ready-to-run builds from the **[Latest Release (v6.1.0)](https://github.com/kushalmu/focuspane/releases/latest)**:
 
 | Platform | File / Link | Notes |
 | --- | --- | --- |
 | **Windows 11 / 10** | **`FocusPane.exe`** | Single standalone file — double-click to launch (uses built-in Edge WebView2, no Electron) |
-| **Windows (Portable)** | **`FocusPane-v6.0.0-windows-portable.zip`** | Fastest cold start (<1s) — unzip once & run `FocusPane.exe` |
-| **Android (8.0+)** | **`FocusPane-v6.0.0-android.apk`** | Tiny **~0.6 MB** native Kotlin WebView shell — **no `INTERNET` permission**, 100% offline |
+| **Windows (Portable)** | **`FocusPane-v6.1.0-windows-portable.zip`** | Fastest cold start (<1s) — unzip once & run `FocusPane.exe` |
+| **Android (8.0+)** | **`FocusPane-v6.1.0-android.apk`** | Tiny **~0.6 MB** native Kotlin WebView shell — **no `INTERNET` permission**, 100% offline |
 | **iOS / iPadOS / Web** | **[kushalmu.github.io/focuspane](https://kushalmu.github.io/focuspane)** | Installable **Offline PWA** — open in Safari → **Share → Add to Home Screen** |
 
 > **Why a PWA on iOS?** Compiling and signing a native iOS `.ipa` requires macOS and Xcode. The GitHub Pages PWA caches all HTML, CSS, JavaScript, icons, and all 13 bundled `.woff2` fonts via a Service Worker for full offline fullscreen StandBy use on iPhone and iPad.
@@ -46,14 +46,17 @@ Grab the ready-to-run builds from the **[Latest Release (v6.0.0)](https://github
 
 ---
 
-## What's New in v6.0.0
-- **Native Android APK (`android/`)** — Minimal Kotlin WebView shell (`com.kushal.focuspane`) sharing the exact desktop `ui/` directory via `assets.srcDirs`, R8-minified to **~0.6 MB** with zero `INTERNET` permission. Includes immersive fullscreen mode, screen keep-awake while running, haptic feedback, completion notifications, back-button navigation, and local file pickers.
-- **iOS / iPadOS / Web Offline PWA** — Deployed automatically to **[kushalmu.github.io/focuspane](https://kushalmu.github.io/focuspane)** via GitHub Actions with `manifest.json`, Service Worker offline caching (`sw.js`), Screen Wake Lock API, and safe-area notch support.
-- **Responsive Mobile & Landscape StandBy Layouts** — Portrait phone layout stacks the bottom Music Player, scrollable theme preview dock, and full-width bottom-sheet Settings cleanly with zero clipping. Landscape phone layout switches into a crisp Apple StandBy desk clock.
-- **Single Shared UI (`ui/`)** — Desktop, Android, and iOS/Web stay in lockstep from one codebase with all 13 bundled `.woff2` fonts and 4 custom SVG renderers.
+## What's New in v6.1.0
+- **12 Built-in Live Animated Themes on Every Platform** — Shipped **6 new silky 60fps offline GPU/Canvas themes** (`Rainy Window`, `Misty Forest`, `Deep Cosmos`, `Crimson Dusk`, `Winter Snow`, `Warm Lo-Fi`) and surfaced all **5 Apple StandBy moods** (`Midnight`, `Aurora`, `Amber`, `Polar`, `Velvet`) alongside `Nothing OS` directly in the bottom thumbnail dock and Settings grid — no large video downloads needed on Android or iOS.
+- **Full iOS & Android Smoothness Overhaul**:
+  - Disabled hover-expand, idle-hide chrome, and `pointermove` spotlight reflow loops on touch devices for stutter-free 60–120Hz interaction.
+  - Moved the **Nothing OS Glyph ring** inside `.stage` so it stays **dead-center** on every phone size (`360×740`, `375×667`, `390×844`, landscape StandBy, and desktop).
+  - Made the mobile **Music Player Ambient Mixer** scrollable inside a bounded drawer with a tap-to-close dim backdrop (keeping the player sharp above the blur).
+  - Upgraded mobile **Settings** to a clean **single-row 5-tab bar** with smooth rubber-band drag-to-dismiss (`touch-action: none`) and `overscroll-behavior: contain`.
+  - Added `100dvh` viewport lock, `-webkit-tap-highlight-color: transparent`, explicit `user-select: text` on inputs, `ResizeObserver` + `document.fonts.ready` pill alignment, iOS `AudioContext` gesture unlock, Android `loadWithOverviewMode = false`, and Service Worker bump to `focuspane-v6.1.0`.
 
 <details>
-<summary>Previous highlights (v5.0.0)</summary>
+<summary>Previous highlights (v6.0.0 & v5.0.0)</summary>
 
 - **Fixed Studio Settings Layout Overflow** — Strict `minmax(0, 1fr)` CSS grid containment and short wallpaper titles prevent clipping.
 - **Real Video Frame Thumbnails & macOS-style Preview Dock** — Rounded thumbnail dock with hover magnification and floating Theme + Paired Font tooltip pill.

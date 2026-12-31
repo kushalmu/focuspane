@@ -6,8 +6,18 @@
   const OPACITY_STEPS = [1.0, 0.88, 0.72, 0.56];
   const FONT_CLASSES = ["auto", "doto", "dot", "silkscreen", "pixelify", "pixel", "fearica", "orbitron", "editorial", "enegma", "defloria", "choed", "nugget", "oline", "fagor", "dotgothic", "seg", "bahnschrift", "mono", "light"];
   const APPLE_SCENES = ["midnight", "aurora", "amber", "polar", "velvet"];
+  const BUILTIN_ATMOS = ["rain", "forest", "cosmos", "dusk", "snow", "lofi"];
+  const BUILTIN_META = {
+    nothing: { title: "Nothing OS",     sub: "Glyph Rings · ",    cls: "td-nothing", bg: "radial-gradient(circle, rgba(255,255,255,0.18) 1px, transparent 1.2px) 0 0/10px 10px, #050506", line: "#d71921" },
+    rain:    { title: "Rainy Window",   sub: "Rain & Bokeh · ",   cls: "td-rain",    bg: "linear-gradient(160deg, #0f172a, #1e3a8a 60%, #334155)", line: "#93c5fd" },
+    forest:  { title: "Misty Forest",   sub: "Mist & Fireflies · ", cls: "td-forest", bg: "linear-gradient(160deg, #022c22, #065f46 58%, #059669)", line: "#6ee7b7" },
+    cosmos:  { title: "Deep Cosmos",    sub: "Starfield Halo · ", cls: "td-cosmos",  bg: "radial-gradient(circle at 65% 42%, #2563eb, transparent 52%), #03050c", line: "#60a5fa" },
+    dusk:    { title: "Crimson Dusk",   sub: "Drift Petals · ",   cls: "td-dusk",    bg: "linear-gradient(155deg, #450a0a, #991b1b 56%, #ea580c)", line: "#fb923c" },
+    snow:    { title: "Winter Snow",    sub: "Arctic Snowfall · ", cls: "td-snow",   bg: "linear-gradient(160deg, #0f172a, #334155 58%, #94a3b8)", line: "#e2e8f0" },
+    lofi:    { title: "Warm Lo-Fi",     sub: "Candlelit Glow · ", cls: "td-lofi",    bg: "radial-gradient(circle at 72% 32%, #d97706, transparent 56%), #1c0f08", line: "#fdba74" },
+  };
   const PRESET_LABELS = { "cosmic": "Cosmic Space", "ocean": "Ocean Waves", "cafe": "Cozy Café", "rainy-study": "Rainy Study", "night-drive": "Midnight Hum", "forest-calm": "Forest Calm", "cozy-fire": "Fireplace", "deep-brown": "Deep Brown", "silence": "Silence" };
-  const THEME_AUDIO_MAP = { "nothing": "deep-brown", "apple": "deep-brown", "custom": "rainy-study" };
+  const THEME_AUDIO_MAP = { "nothing": "deep-brown", "apple": "deep-brown", "rain": "rainy-study", "forest": "forest-calm", "cosmos": "cosmic", "dusk": "night-drive", "snow": "deep-brown", "lofi": "cozy-fire", "custom": "rainy-study" };
   const FONT_LABELS = {
     auto: "Outfit Light", doto: "Nothing Doto", dot: "Nothing LED", silkscreen: "Matrix Pixel",
     pixelify: "Pixelify", pixel: "Block Pixel", fearica: "Fearica", orbitron: "Orbitron",
@@ -19,6 +29,12 @@
     const k = String(themeId || "").toLowerCase();
     if (k === "nothing") return "dot";
     if (k === "apple") return "auto";
+    if (k === "rain") return "defloria";
+    if (k === "forest") return "light";
+    if (k === "cosmos") return "fearica";
+    if (k === "dusk") return "enegma";
+    if (k === "snow") return "auto";
+    if (k === "lofi") return "editorial";
     if (k.includes("misty-torii")) return "defloria";
     if (k.includes("14820543")) return "auto";
     if (k.includes("winter-snow")) return "light";
@@ -43,7 +59,9 @@
   const native = () => window.FocusPaneNative || null;
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isAndroid = !!native() || /Android/i.test(navigator.userAgent);
-  const isMobile = isIOS || isAndroid || window.matchMedia?.("(max-width: 768px)").matches;
+  const isTouch = isIOS || isAndroid || !!window.matchMedia?.("(hover: none) and (pointer: coarse)").matches;
+  const canHover = !isTouch && !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+  const isMobile = isIOS || isAndroid || !!window.matchMedia?.("(max-width: 768px)").matches;
   const STORE_KEY = "focuspane_state_v6";
   let wakeLock = null;
 
@@ -67,7 +85,7 @@
   }
   window.__focusPaneBack = () => {
     if (state.drawerOpen) { closeDrawer(); return true; }
-    if (state.musicPanel !== "none") { state.musicPanel = "none"; el.playerCard.dataset.panel = "none"; el.pcClosePanel.hidden = true; return true; }
+    if (state.musicPanel !== "none") { closePlayerDrawer(); return true; }
     if (state.musicView === "expanded") { setPlayerView("compact"); return true; }
     return false;
   };
@@ -214,6 +232,7 @@
     glyphCode: $("glyphCode"),
     glyphState: $("glyphState"),
     glyphPct: $("glyphPct"),
+    playerBackdrop: $("playerBackdrop"),
     drawer: $("drawer"),
     drawerBackdrop: $("drawerBackdrop"),
     smBody: $("smBody"),
@@ -306,6 +325,8 @@
   function kickSprings() { if (!springRaf) springRaf = requestAnimationFrame(stepSprings); }
 
   function initCursorAndSprings() {
+    // Skip expensive hover spotlight & magnetic loops completely on touch devices!
+    if (!canHover) return;
     // 1px Border Spotlight tracking across every .spot-card globally!
     window.addEventListener("pointermove", (e) => {
       if (!state.settings.cursorFx || state.settings.motion === "still") return;
@@ -526,7 +547,7 @@
     const dots = $("themeDots");
     if (grid) {
       if (!state.wallpaperPack.length) {
-        grid.innerHTML = `<div class="pack-empty">No pack loaded yet. Click <strong>Import .zip</strong> to add untouched live wallpapers.</div>`;
+        grid.innerHTML = `<div class="pack-empty">Tap <strong>+ Media</strong> to pick any local video or photo on your device.</div>`;
       } else {
         grid.innerHTML = state.wallpaperPack.map((item) => {
           const badge = item.kind === "video" ? "MP4" : item.kind === "html" ? "LIVE" : "IMG";
@@ -547,36 +568,58 @@
     }
     if (dots) {
       const items = [
-        { id: "nothing", title: "Nothing OS", font: FONT_LABELS[matchedFontForTheme("nothing")], cls: "td-nothing", prev: "" },
-        { id: "apple",   title: "Apple StandBy", font: FONT_LABELS[matchedFontForTheme("apple")], cls: "td-apple", prev: "" },
+        { id: "nothing", scene: "",         title: "Nothing OS",      font: FONT_LABELS[matchedFontForTheme("nothing")], cls: "td-nothing", prev: "" },
+        { id: "apple",   scene: "midnight", title: "StandBy Midnight", font: FONT_LABELS[matchedFontForTheme("apple")],  cls: "td-apple",   prev: "" },
+        { id: "apple",   scene: "aurora",   title: "StandBy Aurora",  font: FONT_LABELS[matchedFontForTheme("apple")],   cls: "td-aurora",  prev: "" },
+        { id: "apple",   scene: "amber",    title: "StandBy Amber",   font: FONT_LABELS[matchedFontForTheme("apple")],   cls: "td-amber",   prev: "" },
+        { id: "apple",   scene: "polar",    title: "StandBy Polar",   font: FONT_LABELS[matchedFontForTheme("apple")],   cls: "td-polar",   prev: "" },
+        { id: "apple",   scene: "velvet",   title: "StandBy Velvet",  font: FONT_LABELS[matchedFontForTheme("apple")],   cls: "td-velvet",  prev: "" },
+        { id: "rain",    scene: "",         title: "Rainy Window",    font: FONT_LABELS[matchedFontForTheme("rain")],    cls: "td-rain",    prev: "" },
+        { id: "forest",  scene: "",         title: "Misty Forest",    font: FONT_LABELS[matchedFontForTheme("forest")],  cls: "td-forest",  prev: "" },
+        { id: "cosmos",  scene: "",         title: "Deep Cosmos",     font: FONT_LABELS[matchedFontForTheme("cosmos")],  cls: "td-cosmos",  prev: "" },
+        { id: "dusk",    scene: "",         title: "Crimson Dusk",    font: FONT_LABELS[matchedFontForTheme("dusk")],    cls: "td-dusk",    prev: "" },
+        { id: "snow",    scene: "",         title: "Winter Snow",     font: FONT_LABELS[matchedFontForTheme("snow")],    cls: "td-snow",    prev: "" },
+        { id: "lofi",    scene: "",         title: "Warm Lo-Fi",      font: FONT_LABELS[matchedFontForTheme("lofi")],    cls: "td-lofi",    prev: "" },
         ...state.wallpaperPack.slice(0, 9).map((it) => ({
-          id: it.id, title: it.title, font: FONT_LABELS[matchedFontForTheme(it.id)] || "Auto", cls: "td-pack", prev: it.previewUrl || "",
+          id: it.id, scene: "", title: it.title, font: FONT_LABELS[matchedFontForTheme(it.id)] || "Auto", cls: "td-pack", prev: it.previewUrl || "",
         })),
       ];
       dots.innerHTML = items.map((it) => {
         const st = it.prev ? `style="background-image:url('${it.prev}')"` : "";
-        return `<button class="td-btn${state.settings.theme === it.id ? " active" : ""}" data-qtheme="${it.id}" data-title="${it.title}" data-font="${it.font}"><i class="${it.cls}" ${st}></i></button>`;
+        const isAct = it.id === "apple"
+          ? (state.settings.theme === "apple" && state.settings.scene === it.scene)
+          : state.settings.theme === it.id;
+        return `<button class="td-btn${isAct ? " active" : ""}" data-qtheme="${it.id}" data-qscene="${it.scene}" data-title="${it.title}" data-font="${it.font}"><i class="${it.cls}" ${st}></i></button>`;
       }).join("");
       const btns = [...dots.querySelectorAll("[data-qtheme]")];
       btns.forEach((b, idx) => {
-        b.addEventListener("mouseenter", () => {
-          btns.forEach((o, j) => o.classList.toggle("neighbor", Math.abs(j - idx) === 1));
-          if (el.tdTooltip) {
-            el.tdTooltip.innerHTML = `${b.dataset.title}<span>· ${b.dataset.font}</span>`;
-            el.tdTooltip.classList.add("show");
-          }
+        if (canHover) {
+          b.addEventListener("mouseenter", () => {
+            btns.forEach((o, j) => o.classList.toggle("neighbor", Math.abs(j - idx) === 1));
+            if (el.tdTooltip) {
+              el.tdTooltip.innerHTML = `${b.dataset.title}<span>· ${b.dataset.font}</span>`;
+              el.tdTooltip.classList.add("show");
+            }
+          });
+        }
+        b.addEventListener("click", () => {
+          const patch = { theme: b.dataset.qtheme };
+          if (b.dataset.qscene) patch.scene = b.dataset.qscene;
+          haptic(10);
+          transitionTheme(patch, b.dataset.title);
         });
-        b.addEventListener("click", () => transitionTheme({ theme: b.dataset.qtheme }, `${b.dataset.title}`));
       });
-      dots.addEventListener("mouseleave", () => {
-        btns.forEach((o) => o.classList.remove("neighbor"));
-        if (el.tdTooltip) el.tdTooltip.classList.remove("show");
-      });
+      if (canHover) {
+        dots.addEventListener("mouseleave", () => {
+          btns.forEach((o) => o.classList.remove("neighbor"));
+          if (el.tdTooltip) el.tdTooltip.classList.remove("show");
+        });
+      }
     }
   }
 
   function allThemeIds() {
-    return ["nothing", "apple", ...state.wallpaperPack.map((x) => x.id)];
+    return ["nothing", "apple", ...BUILTIN_ATMOS, ...state.wallpaperPack.map((x) => x.id)];
   }
 
   function updateSettingsPreview() {
@@ -584,9 +627,10 @@
     const pv = $("smPreview"), tm = $("smpTime"), ln = $("smpLine");
     if (!pv || !tm || !ln) return;
     let label = "Nothing OS", sub = "Glyph Rings · ";
-    if (s.theme === "nothing") {
-      pv.style.background = "radial-gradient(circle, rgba(255,255,255,0.18) 1px, transparent 1.2px) 0 0/10px 10px, #050506";
-      ln.style.background = "#d71921";
+    if (BUILTIN_META[s.theme]) {
+      const bm = BUILTIN_META[s.theme];
+      label = bm.title; sub = bm.sub;
+      pv.style.background = bm.bg; ln.style.background = bm.line;
     } else if (s.theme === "apple") {
       const m = {
         midnight: "radial-gradient(circle at 22% 30%, #312e81, transparent 62%), radial-gradient(circle at 80% 72%, #1e3a8a, transparent 58%), #060912",
@@ -613,9 +657,10 @@
 
   function applySettings() {
     const s = state.settings;
-    el.body.classList.remove("theme-nothing", "theme-apple", "theme-pack", "theme-custom");
+    el.body.classList.remove("theme-nothing", "theme-apple", "theme-pack", "theme-custom", ...BUILTIN_ATMOS.map((t) => `theme-${t}`));
     if (s.theme === "nothing") el.body.classList.add("theme-nothing");
     else if (s.theme === "apple") el.body.classList.add("theme-apple");
+    else if (BUILTIN_ATMOS.includes(s.theme)) el.body.classList.add(`theme-${s.theme}`);
     else if (s.theme.startsWith("pack:")) el.body.classList.add("theme-pack");
     else el.body.classList.add("theme-custom");
 
@@ -648,7 +693,7 @@
     sceneEngine.configure({ theme: s.theme, scene: s.scene, motion: s.motion, cursorFx: !!s.cursorFx });
 
     document.querySelectorAll(".theme-pro-card").forEach((b) => b.classList.toggle("active", b.dataset.theme === s.theme));
-    document.querySelectorAll(".td-btn").forEach((b) => b.classList.toggle("active", b.dataset.qtheme === s.theme));
+    document.querySelectorAll(".td-btn").forEach((b) => b.classList.toggle("active", b.dataset.qtheme === "apple" ? (s.theme === "apple" && b.dataset.qscene === s.scene) : b.dataset.qtheme === s.theme));
     document.querySelectorAll(".v-pill").forEach((b) => b.classList.toggle("active", b.dataset.scene === s.scene));
     document.querySelectorAll(".fp-card").forEach((b) => b.classList.toggle("active", b.dataset.font === s.fontStyle));
     document.querySelectorAll(".swatch").forEach((b) => b.classList.toggle("active", b.dataset.accent.toLowerCase() === s.accent.toLowerCase()));
@@ -705,9 +750,19 @@
     state.musicPanel = state.musicPanel === panel ? "none" : panel;
     el.playerCard.dataset.panel = state.musicPanel;
     el.pcClosePanel.hidden = state.musicPanel === "none";
+    if (el.playerBackdrop) el.playerBackdrop.hidden = !(isMobile && state.musicPanel !== "none");
     $("pcAmbientBtn").classList.toggle("active", state.musicPanel === "ambient");
     $("pcQueueBtn").classList.toggle("active", state.musicPanel === "local");
     if (state.musicPanel !== "none") setMusicTab(state.musicPanel);
+  }
+  function closePlayerDrawer() {
+    state.musicPanel = "none";
+    el.playerCard.dataset.panel = "none";
+    el.pcClosePanel.hidden = true;
+    if (el.playerBackdrop) el.playerBackdrop.hidden = true;
+    $("pcAmbientBtn").classList.remove("active");
+    $("pcQueueBtn").classList.remove("active");
+    if (isMobile && !state.musicPinned) setPlayerView("compact");
   }
 
   function syncPlayerDisplay() {
@@ -1004,6 +1059,7 @@
 
   function wakeChrome() {
     el.body.classList.remove("chrome-idle"); clearTimeout(state.idleTimer);
+    if (isMobile || isTouch) return; // Never hide controls on touch screens!
     if (state.settings.hoverReveal && !state.drawerOpen && state.musicPanel === "none" && !state.isMini) {
       state.idleTimer = setTimeout(() => el.body.classList.add("chrome-idle"), state.isFullscreen ? 2600 : 5600);
     }
@@ -1079,34 +1135,39 @@
     $("btnWinClose").addEventListener("click", () => api()?.close_app());
     document.querySelectorAll(".sm-nav-btn").forEach((b) => b.addEventListener("click", () => setSettingsTab(b.dataset.stab)));
 
-    // Music player HOVER-EXPAND + pin + scroll-wheel volume + transport nudge!
+    // Music player HOVER-EXPAND (desktop pointer only!) + pin + scroll-wheel volume + transport nudge!
     const player = el.playerCard;
-    player.addEventListener("mouseenter", () => {
-      clearTimeout(state.musicHoverOut);
-      if (state.musicView === "compact") {
-        state.musicHoverIn = setTimeout(() => setPlayerView("expanded"), 120);
-      }
-    });
-    player.addEventListener("mouseleave", () => {
-      clearTimeout(state.musicHoverIn);
-      if (state.musicPinned || state.musicPanel !== "none" || state.musicInteracting) return;
-      state.musicHoverOut = setTimeout(() => setPlayerView("compact"), 320);
-    });
+    if (canHover) {
+      player.addEventListener("mouseenter", () => {
+        clearTimeout(state.musicHoverOut);
+        if (state.musicView === "compact") {
+          state.musicHoverIn = setTimeout(() => setPlayerView("expanded"), 120);
+        }
+      });
+      player.addEventListener("mouseleave", () => {
+        clearTimeout(state.musicHoverIn);
+        if (state.musicPinned || state.musicPanel !== "none" || state.musicInteracting) return;
+        state.musicHoverOut = setTimeout(() => setPlayerView("compact"), 320);
+      });
+    }
+    if (el.playerBackdrop) el.playerBackdrop.addEventListener("click", closePlayerDrawer);
     player.addEventListener("pointerdown", () => { state.musicInteracting = true; });
     window.addEventListener("pointerup", () => { state.musicInteracting = false; }, { passive: true });
-    player.addEventListener("wheel", (e) => {
-      if (e.target.closest(".local-list")) return;
-      e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.05 : -0.05;
-      const cur = Number(state.settings.ambient?.master ?? 0.6);
-      const next = Math.max(0, Math.min(1, Math.round((cur + delta) * 100) / 100));
-      state.settings.ambient.master = next;
-      window.FocusAudio.setLevel("master", next);
-      el.localAudio.volume = next;
-      document.querySelectorAll('[data-amb="master"]').forEach((i) => { i.value = next; });
-      queueSave({ ambient: { ...state.settings.ambient } });
-      toast(`Volume ${Math.round(next * 100)}%`);
-    }, { passive: false });
+    if (canHover) {
+      player.addEventListener("wheel", (e) => {
+        if (e.target.closest(".local-list")) return;
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.05 : -0.05;
+        const cur = Number(state.settings.ambient?.master ?? 0.6);
+        const next = Math.max(0, Math.min(1, Math.round((cur + delta) * 100) / 100));
+        state.settings.ambient.master = next;
+        window.FocusAudio.setLevel("master", next);
+        el.localAudio.volume = next;
+        document.querySelectorAll('[data-amb="master"]').forEach((i) => { i.value = next; });
+        queueSave({ ambient: { ...state.settings.ambient } });
+        toast(`Volume ${Math.round(next * 100)}%`);
+      }, { passive: false });
+    }
 
     $("pcPinBtn").addEventListener("click", () => {
       state.musicPinned = !state.musicPinned;
@@ -1120,10 +1181,7 @@
       state.musicPinned = next === "expanded";
       $("pcPinBtn").classList.toggle("pinned", state.musicPinned);
     });
-    $("pcClosePanel").addEventListener("click", () => {
-      state.musicPanel = "none"; el.playerCard.dataset.panel = "none"; el.pcClosePanel.hidden = true;
-      $("pcAmbientBtn").classList.remove("active"); $("pcQueueBtn").classList.remove("active");
-    });
+    $("pcClosePanel").addEventListener("click", closePlayerDrawer);
     $("pcMore").addEventListener("click", () => { setPlayerView("expanded"); setPlayerPanel(state.musicTab); });
     $("pcAmbientBtn").addEventListener("click", () => { setPlayerView("expanded"); setPlayerPanel("ambient"); });
     $("pcQueueBtn").addEventListener("click", () => { setPlayerView("expanded"); setPlayerPanel("local"); });
@@ -1196,7 +1254,12 @@
     });
 
     // Settings Controls
-    document.querySelectorAll(".theme-orig-grid .theme-pro-card").forEach((b) => b.addEventListener("click", () => { transitionTheme({ theme: b.dataset.theme }); }));
+    document.querySelectorAll(".theme-builtin-grid .theme-pro-card").forEach((b) => b.addEventListener("click", () => {
+      const patch = { theme: b.dataset.theme };
+      if (b.dataset.scene) patch.scene = b.dataset.scene;
+      haptic(10);
+      transitionTheme(patch);
+    }));
     document.querySelectorAll(".v-pill").forEach((b) => b.addEventListener("click", () => { transitionTheme({ scene: b.dataset.scene }); }));
     $("btnImportPack").addEventListener("click", async () => {
       if (!api()) return;
@@ -1281,7 +1344,19 @@
         else if (state.isFullscreen) toggleFullscreen();
       }
     });
-    window.addEventListener("resize", syncIndicators);
+    window.addEventListener("resize", syncIndicators, { passive: true });
+    window.addEventListener("orientationchange", () => setTimeout(syncIndicators, 180), { passive: true });
+    window.visualViewport?.addEventListener("resize", () => setTimeout(syncIndicators, 80), { passive: true });
+    document.fonts?.ready.then(() => setTimeout(syncIndicators, 40));
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(syncIndicators);
+      if (el.modeDock) ro.observe(el.modeDock);
+      if (el.pomoSubDock) ro.observe(el.pomoSubDock);
+    }
+    // Unlock Web Audio Context on first user gesture for iOS Safari
+    const unlockAudio = () => { try { window.FocusAudio.ensureContext?.(); } catch (_) {} };
+    window.addEventListener("touchstart", unlockAudio, { once: true, passive: true });
+    window.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
   }
 
   async function init() {
@@ -1323,7 +1398,7 @@
     }
 
     // Migrate old themes cleanly to Nothing OS (original!)
-    const valid = state.settings.theme === "nothing" || state.settings.theme === "apple" || state.settings.theme === "custom" || !!getPackItem(state.settings.theme);
+    const valid = state.settings.theme === "nothing" || state.settings.theme === "apple" || BUILTIN_ATMOS.includes(state.settings.theme) || state.settings.theme === "custom" || !!getPackItem(state.settings.theme);
     if (!valid) { state.settings.theme = "nothing"; state.settings.scene = "midnight"; }
     if (state.settings.theme === "apple" && !APPLE_SCENES.includes(state.settings.scene)) state.settings.scene = "midnight";
 
@@ -1332,7 +1407,10 @@
 
     if (location.hash.length > 1) {
       const hp = new URLSearchParams(location.hash.slice(1));
-      if (hp.get("theme")) state.settings.theme = hp.get("theme");
+      if (hp.get("theme")) {
+        state.settings.theme = hp.get("theme");
+        if (!hp.get("font") && state.settings.autoFont) state.settings.fontStyle = matchedFontForTheme(state.settings.theme);
+      }
       if (hp.get("scene")) state.settings.scene = hp.get("scene");
       if (hp.get("font")) state.settings.fontStyle = hp.get("font");
       if (hp.get("player")) setPlayerView(hp.get("player"));

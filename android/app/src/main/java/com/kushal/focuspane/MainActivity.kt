@@ -69,7 +69,8 @@ class MainActivity : Activity() {
                 builtInZoomControls = false
                 displayZoomControls = false
                 useWideViewPort = true
-                loadWithOverviewMode = true
+                loadWithOverviewMode = false
+                setSupportZoom(false)
             }
             addJavascriptInterface(NativeBridge(), "FocusPaneNative")
             webViewClient = object : WebViewClient() {

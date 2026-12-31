@@ -20,28 +20,11 @@
   <iframe id="bgFrame" class="bg-media" sandbox="allow-scripts allow-same-origin" title="Live Wallpaper" hidden></iframe>
   <img id="bgImage" class="bg-media" alt="" hidden />
 
-  <!-- ORIGINAL APPLE STANDBY MESH LAYER -->
+  <!-- ORIGINAL APPLE STANDBY & ATMOSPHERIC MESH LAYER -->
   <div id="appleLayer" class="apple-layer" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
-  <!-- ORIGINAL NOTHING OS DOT-MATRIX & BLOOM CANVAS -->
+  <!-- ORIGINAL NOTHING OS DOT-MATRIX & ATMOSPHERIC CANVAS -->
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
-
-  <!-- ORIGINAL NOTHING OS GLYPH RING OVERLAY -->
-  <div class="nothing-glyph" id="nothingGlyph" aria-hidden="true">
-    <svg viewBox="0 0 600 600" class="glyph-svg">
-      <circle cx="300" cy="300" r="248" class="gl-track" />
-      <circle cx="300" cy="300" r="248" class="gl-progress" id="glyphProgress" pathLength="100" />
-      <path d="M 110 170 A 232 232 0 0 1 175 108" class="gl-seg gl-seg-a" />
-      <path d="M 425 108 A 232 232 0 0 1 490 170" class="gl-seg gl-seg-b" />
-      <path d="M 175 492 A 232 232 0 0 1 110 430" class="gl-seg gl-seg-c" />
-      <path d="M 490 430 A 232 232 0 0 1 425 492" class="gl-seg gl-seg-d" />
-      <circle cx="300" cy="300" r="266" class="gl-ticks" />
-    </svg>
-    <div class="gl-meta gl-meta-tl">SYS // <span id="glyphCode">01</span></div>
-    <div class="gl-meta gl-meta-tr"><i class="gl-rec-dot" id="glyphRecDot"></i><span id="glyphState">ROUND 1</span></div>
-    <div class="gl-meta gl-meta-bl">MATRIX 60FPS</div>
-    <div class="gl-meta gl-meta-br" id="glyphPct">100%</div>
-  </div>
 
   <!-- APP SHELL -->
   <div id="app" class="app-shell">
@@ -82,6 +65,23 @@
 
     <!-- OPEN ZEN STAGE -->
     <main class="stage" id="stage">
+      <!-- NOTHING OS GLYPH RING (centered directly on .stage for EVERY phone & desktop size!) -->
+      <div class="nothing-glyph" id="nothingGlyph" aria-hidden="true">
+        <svg viewBox="0 0 600 600" class="glyph-svg">
+          <circle cx="300" cy="300" r="248" class="gl-track" />
+          <circle cx="300" cy="300" r="248" class="gl-progress" id="glyphProgress" pathLength="100" />
+          <path d="M 110 170 A 232 232 0 0 1 175 108" class="gl-seg gl-seg-a" />
+          <path d="M 425 108 A 232 232 0 0 1 490 170" class="gl-seg gl-seg-b" />
+          <path d="M 175 492 A 232 232 0 0 1 110 430" class="gl-seg gl-seg-c" />
+          <path d="M 490 430 A 232 232 0 0 1 425 492" class="gl-seg gl-seg-d" />
+          <circle cx="300" cy="300" r="266" class="gl-ticks" />
+        </svg>
+        <div class="gl-meta gl-meta-tl">SYS // <span id="glyphCode">01</span></div>
+        <div class="gl-meta gl-meta-tr"><i class="gl-rec-dot" id="glyphRecDot"></i><span id="glyphState">ROUND 1</span></div>
+        <div class="gl-meta gl-meta-bl">MATRIX 60FPS</div>
+        <div class="gl-meta gl-meta-br" id="glyphPct">100%</div>
+      </div>
+
       <!-- POMODORO -->
       <section class="view view-pomodoro active" id="viewPomodoro">
         <div class="phase-tabs chrome-fade" id="pomoSubDock">
@@ -160,6 +160,8 @@
 
     <!-- BOTTOM BAR -->
     <footer class="bottom-bar chrome-fade" id="bottomBar">
+      <!-- Backdrop for mobile expanded music player drawer (inside bottom-bar stacking context!) -->
+      <div class="player-backdrop" id="playerBackdrop" hidden></div>
       <!-- REDESIGNED MUSIC PLAYER: Shared-Element Morph between 02 / COMPACT PLAYER & 01 / EXPANDED VIEW -->
       <div class="player-anchor" id="playerAnchor">
         <div class="player-card spot-card" id="playerCard" data-view="compact" data-panel="none">
@@ -255,7 +257,7 @@
               </div>
               <input type="text" class="local-search" id="localSearch" placeholder="Filter tracks..." />
               <div class="local-list" id="localList"></div>
-              <audio id="localAudio" preload="metadata"></audio>
+      <audio id="localAudio" preload="metadata" playsinline></audio>
             </div>
           </div>
 
@@ -356,7 +358,7 @@
         <button class="sm-nav-btn" data-stab="timer"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9.5 3h5"/></svg><span>Timer</span></button>
         <button class="sm-nav-btn" data-stab="history"><svg viewBox="0 0 24 24" class="ico"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/></svg><span>History</span></button>
       </div>
-      <div class="sm-sidebar-foot">100% Offline · v6.0</div>
+      <div class="sm-sidebar-foot">100% Offline · v6.1</div>
     </nav>
 
     <div class="sm-main">
@@ -383,15 +385,39 @@
 
         <!-- TAB: THEMES -->
         <section class="sm-pane active" data-spane="appearance">
-          <div class="sec-title">Original FocusPane Themes</div>
-          <div class="theme-pro-grid theme-orig-grid">
+          <div class="sec-title">Built-in Live Themes (100% Offline)</div>
+          <div class="theme-pro-grid theme-builtin-grid">
             <button class="theme-pro-card spot-card tactile" data-theme="nothing">
               <div class="tpc-art tpc-nothing"><span>25:00</span><i class="tpc-ndot"></i></div>
-              <div class="tpc-info"><strong>Nothing OS</strong><span>Glyph rings &amp; dot-wave</span></div>
+              <div class="tpc-info"><strong>Nothing OS</strong><span>Glyph rings &amp; LED wave</span></div>
             </button>
-            <button class="theme-pro-card spot-card tactile" data-theme="apple">
+            <button class="theme-pro-card spot-card tactile" data-theme="apple" data-scene="midnight">
               <div class="tpc-art tpc-apple"><span>25:00</span></div>
-              <div class="tpc-info"><strong>Apple StandBy</strong><span>Silky GPU mesh ambient</span></div>
+              <div class="tpc-info"><strong>Apple StandBy</strong><span>5 silk GPU moods</span></div>
+            </button>
+            <button class="theme-pro-card spot-card tactile" data-theme="rain">
+              <div class="tpc-art tpc-rain"><span>25:00</span></div>
+              <div class="tpc-info"><strong>Rainy Window</strong><span>Rain streaks &amp; bokeh</span></div>
+            </button>
+            <button class="theme-pro-card spot-card tactile" data-theme="forest">
+              <div class="tpc-art tpc-forest"><span>25:00</span></div>
+              <div class="tpc-info"><strong>Misty Forest</strong><span>Emerald mist &amp; fireflies</span></div>
+            </button>
+            <button class="theme-pro-card spot-card tactile" data-theme="cosmos">
+              <div class="tpc-art tpc-cosmos"><span>25:00</span></div>
+              <div class="tpc-info"><strong>Deep Cosmos</strong><span>Orbital halo &amp; starfield</span></div>
+            </button>
+            <button class="theme-pro-card spot-card tactile" data-theme="dusk">
+              <div class="tpc-art tpc-dusk"><span>25:00</span></div>
+              <div class="tpc-info"><strong>Crimson Dusk</strong><span>Twilight drift petals</span></div>
+            </button>
+            <button class="theme-pro-card spot-card tactile" data-theme="snow">
+              <div class="tpc-art tpc-snow"><span>25:00</span></div>
+              <div class="tpc-info"><strong>Winter Snow</strong><span>Calm arctic snowfall</span></div>
+            </button>
+            <button class="theme-pro-card spot-card tactile" data-theme="lofi">
+              <div class="tpc-art tpc-lofi"><span>25:00</span></div>
+              <div class="tpc-info"><strong>Warm Lo-Fi</strong><span>Candlelit study glow</span></div>
             </button>
           </div>
 
@@ -407,14 +433,14 @@
           </div>
 
           <div class="sec-title sec-title-row">
-            <span>Your Wallpaper Pack (Untouched 1:1)</span>
+            <span>Custom Media &amp; Wallpaper Pack</span>
             <span class="pack-actions">
               <button class="text-link" id="btnImportPack">Import .zip</button>
-              <button class="text-link" id="btnCustomWallpaper">+ Image</button>
+              <button class="text-link" id="btnCustomWallpaper">+ Media</button>
             </span>
           </div>
           <div class="theme-pro-grid pack-grid" id="packGrid">
-            <div class="pack-empty">No pack loaded yet. Click <strong>Import .zip</strong> to load your untouched live wallpapers.</div>
+            <div class="pack-empty">Tap <strong>+ Media</strong> to pick any local video or photo on your device.</div>
           </div>
 
           <div class="card-group spot-card">
